@@ -2,6 +2,14 @@
 
 Bytepad runs C++, Python, JavaScript, Java and C in the browser. The editor, fonts and language runtimes are included in the ZIP. No API keys or external compiler services are required.
 
+## Deploy to Vercel
+
+Import the GitHub repository with the repository root as the **Root Directory** and **Other** as the framework preset. The included [vercel.json](./vercel.json) runs `npm run build` and publishes `dist/`. Leave the install command on automatic. No API keys, environment variables or running Node server are required for the deployed app.
+
+The build copies the layout from `public/` and adds the bundled editor, workers, fonts and language runtimes to `dist/`. Publishing only `public/` leaves the page without its editor or compilers. On other static hosts, use the same build command and publish directory.
+
+After deployment, open **Examples → Sum of two numbers** and run it with `12 30`. Expect `42`. If the editor is blank, check that `/app.js` and `/worker.js` return JavaScript with HTTP 200. A 404 or an HTML response indicates a publishing or routing problem.
+
 ## Run the included build
 
 1. Extract the ZIP and open a terminal in the folder that contains this file.
