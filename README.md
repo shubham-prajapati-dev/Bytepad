@@ -1,0 +1,56 @@
+# Bytepad
+
+Bytepad runs C++, Python, JavaScript, Java and C in the browser. The editor, fonts and language runtimes are included in the ZIP. No API keys or external compiler services are required.
+
+## Run the included build
+
+1. Extract the ZIP and open a terminal in the folder that contains this file.
+2. Use Node.js 22 or newer to run `node serve.mjs`.
+3. Open [Bytepad](http://127.0.0.1:4173/) in a modern browser and select **Run** or press **Ctrl + Enter**. On macOS use **Command + Enter**.
+4. Type a name into Input and run again. Select the language button near the Bytepad logo to switch languages. Each language opens a separate draft.
+5. To test numbers in any language, open **Examples** and select **Sum of two numbers**. With input `12 30`, expect `42`.
+
+The local server only serves files from `dist/` on the loopback interface. It does not compile or execute submissions. Opening index.html directly from disk prevents the browser from loading the compiler worker. If port 4173 is in use, set PORT to another available port before running the server. Press Ctrl + C to stop.
+
+## Develop
+
+Run these commands in the project directory. The first requires an internet connection.
+
+```sh
+npm ci
+npm run build
+npm test
+npm start
+```
+
+Run the build again after changing source files and refresh the page. You can serve the contents of `dist/` from a static HTTPS host. Serve .js files as JavaScript and the .gz files unchanged. Allow same-origin workers and WebAssembly. Third-party license information is in `dist/notices.txt`.
+
+| File | Purpose |
+| --- | --- |
+| public/index.html, public/style.css | Layout, accessible controls and themes |
+| src/app.js | Program tabs, local persistence, history, sharing, run controls and timeouts |
+| src/editor.js | CodeMirror syntax highlighting, shortcuts and indentation |
+| src/languages.js, src/examples.js | Language definitions, sample programs and inputs |
+| src/engine.js, src/worker.js | Clang compiler, WebAssembly execution and diagnostics |
+| src/interpreter.js, src/python.js, src/javascript.js | Python and QuickJS workers, standard input and output |
+| java-build.mjs, src/java-runner.js | Adapt and package the javac and TeaVM worker |
+| src/icons.js, public/*.svg | Icons, wordmark symbol and pixel-art mascot |
+| build.mjs, serve.mjs | Bundle the app and serve it locally |
+| test.mjs, test-languages.mjs, test-worker.mjs | Exercise examples, input, diagnostics and recovery |
+
+## Scope
+
+Each tab holds one independent program. Use a recent browser with WebAssembly garbage collection for Java. Only the selected runtime loads when you run a program.
+
+| Language | First load | How to read input |
+| --- | --- | --- |
+| C++ and C | 29 MB shared | Use `cin`, `getline`, `scanf` or `fgets`. Clang 22 supports C++11 through C++23 and C11, C17 and C23. The default is C++17. |
+| Python | 12 MB | Use `input()` or `sys.stdin.read()`. CPython 3.12 for WASI includes a subset of the standard library. There is no pip installer. |
+| JavaScript | 1 MB | Use `readLine()` for the next line, `stdin` for all text and `console.log()` for output. QuickJS supports core JavaScript, plus a small compatibility shim for standard input via `require("fs").readFileSync(0, "utf8")`. Node packages, browser APIs and timers are unavailable. |
+| Java | 8 MB | Use `new Scanner(System.in)` or `BufferedReader`. Write a named class with `public static void main(String[] args)`. OpenJDK javac and TeaVM compile the code with a subset of the Java class library. |
+
+- These runtimes target WebAssembly. Native operating system APIs, threads and arbitrary installed libraries are outside this environment. A compatibility header exposes common standard includes for bits/stdc++.h in C++.
+- Programs consume the current Input text once, followed by end of file. There is no live terminal. The app stops execution after 10 seconds, caps output at about 128 KiB of text and allows 45 seconds for compilation. Stopping a run discards the worker.
+- Drafts, preferences and up to 20 run snapshots are stored in this browser for this origin. For a backup, download the source file. Avoid editing the same workspace in two browser windows at once. Reloading clears the displayed output.
+- Share links encode source and input in the URL fragment. They are readable by anyone holding the link. They do not change access to the site or automatically run the program. A localhost link only works for someone with this app at the same local address. Never include passwords or secrets.
+
