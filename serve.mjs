@@ -14,7 +14,8 @@ const server = http.createServer(async (req,res) => {
         const info = await stat(file);
         if (!info.isFile()) throw Error();
         res.writeHead(200, {'Content-Type':types[extname(file)]||'application/octet-stream',
-            'Cache-Control':file.endsWith('.gz')?'private, max-age=3600':'no-cache','Content-Length':info.size});
+            'Cache-Control':path.startsWith('/assets/')?'public, max-age=31536000, immutable':
+                file.endsWith('.gz')?'private, max-age=3600':'no-cache','Content-Length':info.size});
         if(req.method==='HEAD') return res.end();
         createReadStream(file).on('error',()=>res.destroy()).pipe(res);
     } catch {

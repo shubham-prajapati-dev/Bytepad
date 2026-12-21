@@ -1,11 +1,13 @@
 import { build } from 'esbuild';
+import {createHash} from 'node:crypto';
 import {gzipSync} from 'node:zlib';
 import {buildJava} from './java-build.mjs';
+import {prepareDeployment} from './deploy-build.mjs';
 import {cp, copyFile, readFile, writeFile, readdir, mkdir} from 'node:fs/promises';
 
 await mkdir('dist', {recursive:true});
 await cp('public','dist',{recursive:true});
-await buildJava();
+const javaWorker=await buildJava();
 const python=await readFile('node_modules/@antonz/python-wasi/dist/python.wasm');
 await writeFile('dist/python.wasm.gz',gzipSync(python,{level:9}));
 const pkg = 'node_modules/@live-codes/clang-wasm/assets/';
@@ -26,6 +28,18 @@ for (const [path, data] of Object.entries(lock.packages)) {
     }
 }
 await writeFile('dist/notices.txt', notes);
-await build({entryPoints:['src/app.js','src/worker.js','src/javascript.js','src/python.js'],platform:'browser',
-    // QuickJS conditionally imports the Node module loader in Node tests.
-    external:['module'],bundle:true, minify:true, format:'esm', target:'es2022', outdir:'dist', logLevel:'info'});
+const deploy=process.argv.includes('--deploy');
+const {assets,samples}=deploy ? await prepareDeployment() : {assets:{},samples:{}};
+const revision=createHash('sha256').update(JSON.stringify(assets.worker)||'')
+    .update(await readFile('src/engine.js')).update(await readFile('package-lock.json')).digest('hex').slice(0,16);
+const entries=['app','worker','javascript','python','java'];
+if(deploy) entries.push('sample');
+await Promise.all(entries.map(name=>build({
+    ...(name==='java' ? {stdin: {contents:javaWorker,resolveDir:'src',sourcefile:'java.js'}} :
+        {entryPoints:['src/'+name+'.js']}),
+    define:{BYTEPAD_ASSETS:JSON.stringify(assets[name] || {}),BYTEPAD_SAMPLES:JSON.stringify(samples),
+        BYTEPAD_REVISION:JSON.stringify(deploy?revision:'')},
+    platform:'browser',
+    // QuickJS and TeaVM conditionally import these only in their Node paths.
+    external:['module','node:fs/promises'],bundle:true,minify:true,format:'esm',target:'es2022',
+    outfile:'dist/'+name+'.js',logLevel:'info'})));

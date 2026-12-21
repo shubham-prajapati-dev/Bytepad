@@ -139,7 +139,7 @@ function changed(){
 }
 window.addEventListener('pagehide',save);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
-const editor = createEditor($('#editor'),prefs,changed,(line,col)=>{
+const editor = createEditor($('#editor'),prefs,()=>{changed();scheduleWarmup();},(line,col)=>{
     $('#position').textContent='Ln '+line+', Col '+col;
 });
 function syncPrefs(){
@@ -192,6 +192,7 @@ function selectFile(f){
     tabs();
     showResult();
     save();
+    scheduleWarmup();
 }
 function openNew(draft){
     draft.name=uniqueName(draft.name);
@@ -248,7 +249,7 @@ $('#language').onclick=()=>{
     if(info.standards.length>1){
         const group=element('div','','versions');
         for(const std of [...info.standards].sort((a,b)=>a-b)){
-            const b=choice(String(std),()=>{file.std=std;tabs();save();},null,false);
+            const b=choice(String(std),()=>{file.std=std;tabs();save();scheduleWarmup();},null,false);
             if(std===file.std)b.classList.add('selected');
             label(b,versionName(file.lang,std));
             group.append(b);
@@ -411,7 +412,78 @@ function splitter(id,container,axis,property,min,max,initial) {
 splitter('#col',main,'x','--col',40,68,60);
 splitter('#row',panels,'y','--rowH',19,65,34);
 
-let worker, activeEngine, job, deadline;
+let job, deadline, warmTimer;
+const workers=new Map();
+const maxWorkers=navigator.deviceMemory<=4 ? 1 : 2;
+// At most one compiled program per C-family language in this browser tab.
+// Match the entire source and compiler version, never the program input or output.
+const builds=new Map();
+function rememberBuild({lang,std,source},bytes) {
+    if(executableFor({lang,std,source})?.encoded)return;
+    let binary='';
+    for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
+    const record={revision:BYTEPAD_REVISION,source,std,encoded:btoa(binary)};
+    builds.set(lang,record);
+    try {sessionStorage.setItem('bytepad.last.'+lang,JSON.stringify(record));} catch {}
+}
+function executableFor(draft) {
+    const {lang,std,source}=draft;
+    if(!BYTEPAD_SAMPLES[lang])return;
+    if(std===languages[lang].standards[0]) {
+        const path=BYTEPAD_SAMPLES[lang][examples[lang].findIndex(example=>example[3]===source)];
+        if(path)return {path};
+    }
+    if(!builds.has(lang)) {
+        let saved;
+        try {saved=JSON.parse(sessionStorage.getItem('bytepad.last.'+lang));} catch {}
+        builds.set(lang,saved);
+    }
+    const record=builds.get(lang);
+    if(record?.revision===BYTEPAD_REVISION && record.source===source && record.std===std && record.encoded)
+        return {encoded:record.encoded};
+}
+
+function discard(slot) {
+    if(!slot || workers.get(slot.engine)!==slot)return;
+    workers.delete(slot.engine);
+    slot.worker.terminate();
+}
+
+// Keep recently used runtimes on larger devices. A single job owns the Run button.
+function acquire(engine) {
+    let slot=workers.get(engine);
+    if(slot)workers.delete(engine);
+    else {
+        if(workers.size>=maxWorkers)discard(workers.values().next().value);
+        const worker=new Worker('./'+engine+'.js',{type:'module'});
+        slot={engine,worker};
+        worker.onmessage=({data})=>receive(slot,data);
+        worker.onerror=event=>receive(slot,{type:'fatal',message:event.message||'Could not load the worker.'});
+    }
+    workers.set(engine,slot);
+    return slot;
+}
+
+function scheduleWarmup() {
+    const engine=languages[file.lang].engine;
+    if(warmTimer?.engine===engine)return;
+    clearTimeout(warmTimer?.id);
+    warmTimer=null;
+    if(job || document.hidden)return;
+    for(const slot of workers.values()) {
+        if(!slot.ready && slot.engine!==engine)discard(slot);
+    }
+    if(workers.has(engine))return;
+    const connection=navigator.connection;
+    if(connection?.saveData || /2g/.test(connection?.effectiveType))return;
+    warmTimer={engine,id:setTimeout(()=>{
+        warmTimer=null;
+        if(job || document.hidden || workers.has(engine) || executableFor(file))return;
+        try {acquire(engine).worker.postMessage({type:'warmup'});}
+        catch {discard(workers.get(engine));} // A later Run retries normally.
+    },350)};
+}
+document.addEventListener('visibilitychange',scheduleWarmup);
 const isMac=/Mac|iPad|iPhone/.test(navigator.platform);
 function showResult(){
     output.replaceChildren();
@@ -448,12 +520,12 @@ function showResult(){
 function finish(data,reset=false){
     if(!job)return;
     clearTimeout(deadline);
-    if(reset){worker?.terminate(); worker=null;}
+    if(reset)discard(job.slot);
     const f=job.file;
     results.set(f,data);
     job=null;
     showResult();
-    if(f!==file)toast(f.name+' · '+data.title);
+    if(f!==file){toast(f.name+' · '+data.title);scheduleWarmup();}
 }
 function stop(){
     finish({kind:'info',title:'Stopped',output:'Execution stopped.'},true);
@@ -473,41 +545,69 @@ function execute(){
     if(!draft.source.trim())return toast('Write some code first');
     if(draft.source.length+draft.input.length>512000)return toast('Source and input must fit within 512,000 characters');
     if(main.dataset.zoom==='code')zoom();
-    job={file};
+    job={file,draft};
     runs.unshift({...draft,time:Date.now()});
     runs.splice(20);
     while(runs.length>1 && JSON.stringify(runs).length>500000)runs.pop();
     save();
-    const info=languages[draft.lang];
-    if(activeEngine!==info.engine){
-        worker?.terminate();
-        worker=null;
-        activeEngine=info.engine;
-    }
     if(draft.lang==='java')draft.mainClass=javaEntry(draft.source);
-    progress(worker?'Starting…':'Loading '+info.runtime+'…',worker?'':'About '+info.size+' on the first run');
     if(innerWidth<=760)$('#output').scrollIntoView({block:'nearest',behavior:'smooth'});
-    timeout(120000,'The runtime took too long to load. Check your connection and try again.');
-    try{
-        worker ??=new Worker('./'+activeEngine+'.js',{type:'module'});
-        const current=job;
-        worker.onmessage=({data})=>{
-            if(job!==current)return;
-            switch(data.type){
-                case 'progress':
-                    progress('Loading '+info.runtime+'… '+data.percent+'%','About '+info.size+' on the first run'); break;
-                case 'stage':
-                    progress(data.stage+'…');
-                    if(data.stage==='Running')timeout(10000,'The program ran for 10 seconds. Check for an infinite loop.');
-                    else timeout(45000,'Compilation exceeded 45 seconds. Try a smaller program.');
-                    break;
-                case 'result': finish(data); break;
-                case 'fatal': finish({kind:'error',title:'Runtime unavailable',output:data.message+'\nCheck your connection and use a current browser with WebAssembly support.'},true);
-            }
-        };
-        worker.onerror=e=>{if(job===current)finish({kind:'error',title:'Worker error',output:e.message||'Could not load the runtime. Reload the page to try again.'},true);};
-        worker.postMessage(draft);
-    }catch(error){finish({kind:'error',title:'Could not start',output:error.message},true);}
+    const saved=executableFor(draft);
+    start(saved?.encoded && workers.get('worker')?.ready ? null : saved);
+}
+
+function start(saved) {
+    const {draft}=job;
+    const engine=saved?'sample':languages[draft.lang].engine;
+    try {
+        const slot=job.slot=acquire(engine);
+        loading(slot);
+        slot.worker.postMessage(saved ? {...saved,input:draft.input} : draft);
+    } catch(error) {
+        if(saved){discard(job.slot);return start();}
+        finish({kind:'error',title:'Could not start',output:error.message},true);
+    }
+}
+
+function loading(slot) {
+    // Measure inactivity, so a slow connection making progress can finish.
+    timeout(120000,'The download stalled. Check your connection and run again to resume.');
+    if(slot.engine==='sample')return progress('Loading program…');
+    if(slot.ready)return progress('Starting…');
+    const info=languages[job.draft.lang];
+    const {received,total}=slot.download||{};
+    if(!total)return progress('Loading '+info.runtime+'…','About '+info.size+' on first use');
+    if(received===total)return progress('Preparing '+info.runtime+'…');
+    const mb=n=>(n/1e6).toFixed(1);
+    progress('Loading '+info.runtime+'… '+Math.floor(100*received/total)+'%',
+        mb(received)+' of '+mb(total)+' MB · Cached for future runs');
+}
+
+function receive(slot,data) {
+    if(workers.get(slot.engine)!==slot)return;
+    if(data.type==='ready' || data.type==='stage')slot.ready=true;
+    if(data.type==='progress')slot.download=data;
+    if(data.type==='fatal' || data.type==='fallback') {
+        discard(slot);
+        if(job?.slot!==slot)return;
+        if(slot.engine==='sample'){
+            builds.delete(job.draft.lang);
+            try {sessionStorage.removeItem('bytepad.last.'+job.draft.lang);} catch {}
+            return start();
+        }
+        return finish({kind:'error',title:'Runtime unavailable',output:data.message+'\nCheck your connection and use a current browser with WebAssembly support.'},true);
+    }
+    if(job?.slot!==slot)return;
+    switch(data.type) {
+        case 'built': rememberBuild(job.draft,data.bytes);break;
+        case 'progress': loading(slot);break;
+        case 'stage':
+            progress(data.stage+'…');
+            if(data.stage==='Running')timeout(10000,'The program ran for 10 seconds. Check for an infinite loop.');
+            else timeout(45000,'Compilation exceeded 45 seconds. Try a smaller program.');
+            break;
+        case 'result': finish(data);break;
+    }
 }
 run.onclick=execute;
 document.addEventListener('keydown',e=>{

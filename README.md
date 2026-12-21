@@ -4,11 +4,20 @@ Bytepad runs C++, Python, JavaScript, Java and C in the browser. The editor, fon
 
 ## Deploy to Vercel
 
-Import the GitHub repository with the repository root as the **Root Directory** and **Other** as the framework preset. The included [vercel.json](./vercel.json) runs `npm run build` and publishes `dist/`. Leave the install command on automatic. No API keys, environment variables or running Node server are required for the deployed app.
+Import the GitHub repository with the repository root as the **Root Directory** and **Other** as the framework preset. The included [vercel.json](./vercel.json) runs `npm run build -- --deploy` and publishes `dist/`. Leave the install command on automatic. No API keys, environment variables or running Node server are required for the deployed app.
 
 The build copies the layout from `public/` and adds the bundled editor, workers, fonts and language runtimes to `dist/`. Publishing only `public/` leaves the page without its editor or compilers. On other static hosts, use the same build command and publish directory.
 
-After deployment, open **Examples → Sum of two numbers** and run it with `12 30`. Expect `42`. If the editor is blank, check that `/app.js` and `/worker.js` return JavaScript with HTTP 200. A 404 or an HTML response indicates a publishing or routing problem.
+After deployment, open **Examples → Sum of two numbers** and run it with `12 30`. Expect `42`. Change the C++ expression from `a + b` to `a * b` and expect `360`. This checks the full compiler too. If the editor is blank, check that `/app.js` and `/worker.js` return JavaScript with HTTP 200. A 404 or an HTML response indicates a publishing or routing problem.
+
+## Run performance
+
+The deployment build compiles the bundled C and C++ examples ahead of time. The browser runs those binaries with the current input. Editing the code or choosing a different standard uses Clang on your device. A first full compile can take several seconds plus the download time, particularly for C++ programs with many headers.
+
+- The selected runtime can start loading while you edit. Automatic loading skips built-in C/C++ examples, hidden tabs and browsers reporting data saver or 2G.
+- Deployment builds fetch large runtimes in parts up to 1 MiB, with up to two retries per part. Only content-hashed files under `/assets/` receive long-lived caching. On another host, set `Cache-Control: public, max-age=31536000, immutable` for that directory. Keep HTML and the top-level scripts revalidating.
+- The last eligible C and C++ builds up to 1 MiB each can be reused after refreshing the same browser tab. Session storage holds the matching source, standard and executable. Java keeps its latest compiled program in the worker. Each run starts fresh with the current input. The time in Output covers compilation and execution, excluding runtime downloads.
+- Use `npm run build -- --deploy` to reproduce the hosted version locally, then run `npm test` and `npm start`. The faster development build uses the original runtime files. Use `npm run build` to regenerate the checked-in local bundles before committing.
 
 ## Run the included build
 
@@ -39,7 +48,8 @@ Run the build again after changing source files and refresh the page. You can se
 | src/app.js | Program tabs, local persistence, history, sharing, run controls and timeouts |
 | src/editor.js | CodeMirror syntax highlighting, shortcuts and indentation |
 | src/languages.js, src/examples.js | Language definitions, sample programs and inputs |
-| src/engine.js, src/worker.js | Clang compiler, WebAssembly execution and diagnostics |
+| src/engine.js, src/worker.js, src/artifact.js | Clang compiler, WebAssembly execution and diagnostics |
+| deploy-build.mjs, src/runtime.js, src/sample.js | Deployment assets, worker initialization and precompiled programs |
 | src/interpreter.js, src/python.js, src/javascript.js | Python and QuickJS workers, standard input and output |
 | java-build.mjs, src/java-runner.js | Adapt and package the javac and TeaVM worker |
 | src/icons.js, public/*.svg | Icons, wordmark symbol and pixel-art mascot |
@@ -48,7 +58,7 @@ Run the build again after changing source files and refresh the page. You can se
 
 ## Scope
 
-Each tab holds one independent program. Use a recent browser with WebAssembly garbage collection for Java. Only the selected runtime loads when you run a program.
+Each tab holds one independent program. Use a recent browser with WebAssembly garbage collection for Java. The table lists the approximate size of each full runtime before extra deployment compression.
 
 | Language | First load | How to read input |
 | --- | --- | --- |

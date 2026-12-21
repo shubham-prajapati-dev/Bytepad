@@ -4,11 +4,9 @@ import {interpreter} from './interpreter.js';
 async function load() {
     const response=await fetch(new URL('./python.wasm.gz',self.location.href));
     if(!response.ok) throw Error('Python runtime download failed ('+response.status+').');
-    const bytes=new Uint8Array(await response.arrayBuffer());
-    const data=bytes[0]===31 && bytes[1]===139
-        ? new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')))
-        : new Response(bytes);
-    return WebAssembly.compile(await data.arrayBuffer());
+    const stream=response.headers.get('Content-Encoding')==='gzip' ? response.body :
+        response.body.pipeThrough(new DecompressionStream('gzip'));
+    return WebAssembly.compileStreaming(new Response(stream,{headers:{'Content-Type':'application/wasm'}}));
 }
 
 async function execute(module,{source,input},write) {
