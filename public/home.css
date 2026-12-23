@@ -208,4 +208,72 @@ footer a{gap:5px}
   .pick h3{max-width:59%}
   .tools .icon{width:28px}
 }
+#search,.question-tools{scroll-margin-top:24px}
+.company-browser{margin-bottom:42px;text-align:left}
+.company-bar,.company-guide,.question-tools,.company-filters,.practice,.company{display:flex;align-items:center}
+.company-bar,.company-guide,.question-tools{gap:12px;flex-wrap:wrap}
+.company-bar h2,.question-tools h3{margin-right:auto}
+.company-bar h2{font-size:1.52rem}
+.company-bar h2 small{margin-left:13px;font-size:.84rem;font-weight:450;letter-spacing:0;color:var(--muted)}
+.company-filters{flex-wrap:wrap;gap:4px}
+.company-filters a,.practice{padding:8px 13px;border-radius:9px;font-size:.86rem;font-weight:550;color:var(--muted)}
+.company-filters a:hover,.exercise:has(summary:hover){background:var(--panel)}
+.company-filters [aria-current],.practice{background:var(--highlight);color:var(--purple)}
+.company-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin:21px 0 15px}
+.company{padding:17px 13px;gap:11px;background:var(--panel);border:1px solid var(--line);border-radius:13px}
+.company:hover,.company[aria-current]{border-color:var(--focus);background:color-mix(in srgb,var(--panel),var(--highlight) 55%)}
+.company-mark{display:grid;place-items:center;width:35px;height:35px;flex:none;border-radius:10px;background:#b7a1fc;color:#27145d;font-size:1.22rem;font-weight:750}
+.company:nth-child(6n+2) .company-mark{background:#97ddff;color:#093451}
+.company:nth-child(6n+3) .company-mark{background:#a5f1da;color:#125446}
+.company:nth-child(6n+4) .company-mark{background:#ffb997;color:#652d0c}
+.company:nth-child(6n+5) .company-mark{background:#fbb7de;color:#59193e}
+.company:nth-child(6n+6) .company-mark{background:#f8d887;color:#4b360a}
+.company strong,.company small{display:block}
+.company strong{font-weight:610;font-size:.95rem;letter-spacing:-.02em}
+.company small,.company-guide,.question-tools label,.topic,.qid{font-size:.805rem;color:var(--muted)}
+.company-guide{justify-content:space-between}
+.company-guide a{display:flex;gap:6px;align-items:center;color:var(--purple);font-weight:550}
+.question-tools{margin:34px 0 16px}
+.question-tools h3{max-width:100%;font-size:1.16rem}
+.question-tools select{max-width:235px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--text);font:500 .85rem Inter,sans-serif;padding:9px}
+.question-tools label select{margin-left:4px}
+.exercises{border:1px solid var(--line);border-radius:14px;background:var(--band)}
+.exercise{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:start;padding:0 17px}
+.exercise+.exercise{border-top:1px solid var(--line)}
+.exercise summary{width:100%;display:flex;justify-content:start;text-align:left;gap:14px;min-height:65px;padding:12px 0;font-size:.96rem}
+.exercise summary svg{color:var(--muted)}
+.qid{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--purple)}
+.q-title{font-weight:550;letter-spacing:-.013em;margin-right:auto}
+.exercise .problem-body{max-width:800px;padding:0 0 15px 30px}
+.practice{gap:7px;margin-top:14px}
+.practice:hover{background:var(--purple);color:var(--page)}
+@media(max-width:1140px){
+  .company-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:940px){
+  .question-tools h3{width:100%}
+}
+@media(max-width:720px){
+  .question-tools{gap:8px}
+  .question-tools select{max-width:100%;min-width:0;flex:1}
+  .question-tools label{display:flex;align-items:center;width:100%;gap:10px}
+  .company-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:14px}
+  .company{padding:12px;gap:9px}
+  .company-filters a{font-size:.78rem;padding:7px 9px}
+  .exercise{position:relative;display:block;padding:0 12px}
+  .exercise summary{flex-wrap:wrap;gap:6px;min-height:82px;padding-right:84px}
+  .exercise .q-title{width:100%;font-size:.89rem}
+  .exercise .problem-body{padding-left:0}
+  .topic{display:none}
+  .practice{position:absolute;right:10px;top:9px;padding:7px 10px;font-size:.8rem}
+  .practice svg{display:none}
+}
+@media(max-width:420px){
+  .company-filters{gap:0}
+  .company-filters a{font-size:.73rem;padding:8px 6px}
+  .company-mark{width:27px;height:30px;font-size:1rem}
+  .company strong{font-size:.83rem}
+  .company small{font-size:.74rem}
+  .company{padding:11px 8px;gap:7px}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}

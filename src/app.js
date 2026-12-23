@@ -1,6 +1,9 @@
 import {createEditor,javaEntry} from './editor.js';
 import {languages,versionName,validProgram as valid} from './languages.js';
 import {examples} from './examples.js';
+import {byId,companies} from './bank.js';
+import {questionBody} from './practice.js';
+import {practiceDraft,sampleMatches} from './practice-draft.js';
 import {icon,logo} from './icons.js';
 import {strToU8,strFromU8,deflateSync,inflateSync} from 'fflate';
 
@@ -107,7 +110,7 @@ function newExample(lang='cpp',std=languages[lang].standards[0],index=0) {
     const [,name,input,source]=examples[lang][index];
     return {lang,std,name:name+extension(lang),source,input};
 }
-function dataOf({lang,std,name,source,input}){return {lang,std,name,source,input};}
+function dataOf({lang,std,name,source,input,problem}){return {lang,std,name,source,input,problem};}
 function read(key,fallback) {
     try{return JSON.parse(localStorage.getItem('bytepad.'+key)) ?? fallback;}catch{return fallback;}
 }
@@ -116,10 +119,12 @@ const prefs={size:16,spaces:4,wrap:innerWidth<=760,numbers:true,light:false,...d
 const launch=new URLSearchParams(location.search);
 const requested=launch.get('lang');
 const requestedFile=launch.get('file');
+const requestedProblem=byId.get(launch.get('problem'));
 const initial=Object.hasOwn(languages,requested)?requested:null;
 const example=initial?examples[initial].findIndex(([,name])=>name===launch.get('example')):-1;
 const files=Array.isArray(data.files)?data.files.filter(valid):[];
-if(!files.length)files.push(newExample(initial||'cpp',undefined,Math.max(0,example)));
+if(!files.length)files.push(requestedProblem ? practiceDraft(requestedProblem,initial||'cpp') :
+    newExample(initial||'cpp',undefined,Math.max(0,example)));
 let file=files[data.index] || files[0];
 const runs=Array.isArray(data.runs)?data.runs.filter(valid):[];
 const results=new WeakMap();
@@ -204,12 +209,40 @@ function revealTab(){
     }
 }
 new ResizeObserver(revealTab).observe($('#tabs'));
+const problemPanel=$('#problem-detail');
+function displayProblem(visible){
+    problemPanel.hidden=!visible;
+    output.hidden=visible;
+    $('#show-problem').setAttribute('aria-pressed',String(visible));
+    $('#show-output').setAttribute('aria-pressed',String(!visible));
+    $('#copy-out').hidden=$('#clear-out').hidden=visible;
+}
+$('#show-problem').onclick=()=>displayProblem(true);
+$('#show-output').onclick=()=>displayProblem(false);
+function renderProblem(q){
+    $('#output-title').hidden=!!q;
+    $('#show-problem').hidden=$('#show-output').hidden=!q;
+    problemPanel.replaceChildren();
+    displayProblem(!!q);
+    if(!q)return;
+    const back=element('a','← '+companies[q.company].name+' questions');
+    back.href='./#examples/'+q.company;
+    const restore=()=>{
+        stdin.value=q.input;
+        stdin.oninput();
+        fold(false);
+        toast('Sample input restored');
+    };
+    problemPanel.append(back,element('h3',q.number+' · '+q.title),questionBody(q,restore));
+    problemPanel.scrollTop=0;
+}
 function selectFile(f){
     file=f;
     editor.open(f);
     stdin.value=f.input;
     stdin.placeholder=({js:'Read input with readLine() or stdin',py:'Enter input for input() or sys.stdin',java:'Enter input for System.in'})[f.lang] || 'Enter program input here...';
     tabs();
+    renderProblem(byId.get(f.problem));
     showResult();
     save();
     scheduleWarmup();
@@ -233,10 +266,14 @@ function closeTab(f) {
     if(examples[f.lang].some(([, ,input,source])=>input===f.input && source===f.source))close();
     else confirmAction('Close '+f.name+'?','This removes the draft and its input from this browser. Previous runs stay in History.','Close tab',close);
 }
-$('#reset').onclick=()=>confirmAction('Reset '+file.name+'?','Replace this program with the starter code and clear its input and output.','Reset',()=>{
+$('#reset').onclick=()=>confirmAction('Reset '+file.name+'?',byId.has(file.problem)?
+    'Restore the starter code and sample input, and clear the output.':
+    'Replace this program with the starter code and clear its input and output.','Reset',()=>{
     if(job?.file===file)stop();
-    editor.replace(newExample(file.lang,file.std).source);
-    stdin.value=file.input='';
+    const q=byId.get(file.problem);
+    editor.replace(q?practiceDraft(q,file.lang).source:newExample(file.lang,file.std).source);
+    stdin.value=file.input=q?q.input:'';
+    if(q){fold(false);displayProblem(true);}
     results.delete(file);
     showResult(); save(); editor.focus();
 });
@@ -253,12 +290,18 @@ $('#download').onclick=()=>{
     setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 };
 
+function practice(q,lang){
+    const previous=files.find(f=>f.problem===q.id && f.lang===lang);
+    if(previous){selectFile(previous);fold(false);}
+    else openNew(practiceDraft(q,lang));
+}
 $('#language').onclick=()=>{
     const items=[element('div','Language','caption')];
     for(const [lang,info] of Object.entries(languages)){
         const active=lang===file.lang;
-        const previous=active ? file : files.findLast(f=>f.lang===lang);
+        const previous=active ? file : files.findLast(f=>f.lang===lang && !f.problem);
         const b=choice(info.label,()=>{
+            if(!active && byId.has(file.problem))return practice(byId.get(file.problem),lang);
             if(previous)selectFile(previous);else openNew(newExample(lang));
         },null,active);
         b.prepend(logo(lang));
@@ -279,7 +322,8 @@ $('#language').onclick=()=>{
     popover($('#language'),items);
 };
 function choices(){
-    return [element('div',versionName(file.lang,file.std)+' examples','caption'),
+    return [choice('Company questions',()=>{location.href='./#examples';},'BookOpen'),
+        element('div',versionName(file.lang,file.std)+' examples','caption'),
         ...examples[file.lang].map(([name],i)=>choice(name,()=>openNew(newExample(file.lang,file.std,i)),'FileCode2'))];
 }
 $('#examples').onclick=()=>popover($('#examples'),choices());
@@ -542,6 +586,12 @@ function finish(data,reset=false){
     clearTimeout(deadline);
     if(reset)discard(job.slot);
     const f=job.file;
+    const q=byId.get(job.draft.problem);
+    if(q && data.kind==='success' && job.draft.input===q.input){
+        const matched=sampleMatches(q,data.output);
+        data.title=matched?'Sample matched':'Sample differs';
+        if(!matched)data.kind='info';
+    }
     results.set(f,data);
     job=null;
     showResult();
@@ -565,6 +615,7 @@ function execute(){
     if(!draft.source.trim())return toast('Write some code first');
     if(draft.source.length+draft.input.length>512000)return toast('Source and input must fit within 512,000 characters');
     if(main.dataset.zoom==='code')zoom();
+    displayProblem(false);
     job={file,draft};
     runs.unshift({...draft,time:Date.now()});
     runs.splice(20);
@@ -640,11 +691,13 @@ document.addEventListener('keydown',e=>{
 },true);
 function openWorkspace(){
     // Consume the launch request once. Refreshing resumes the current edit.
-    if(launch.has('lang') || launch.has('file')){
-        for(const key of ['lang','example','file'])launch.delete(key);
+    if(launch.has('problem') && !requestedProblem)toast('Question unavailable');
+    if(launch.has('lang') || launch.has('file') || launch.has('problem')){
+        for(const key of ['lang','example','file','problem'])launch.delete(key);
         const rest=launch.toString();
         history.replaceState(null,'',location.pathname+(rest?'?'+rest:'')+location.hash);
     }
+    if(requestedProblem)return practice(requestedProblem,initial||'cpp');
     if(example>=0){
         const draft=newExample(initial,undefined,example);
         const match=files.find(f=>f.lang===initial && f.std===draft.std &&
@@ -652,8 +705,8 @@ function openWorkspace(){
         if(!match)return openNew(draft);
         file=match;
     }else if(initial){
-        if(file.lang!==initial){
-            const match=files.findLast(f=>f.lang===initial);
+        if(file.lang!==initial || file.problem){
+            const match=files.findLast(f=>f.lang===initial && !f.problem);
             if(!match)return openNew(newExample(initial));
             file=match;
         }

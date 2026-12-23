@@ -32,7 +32,7 @@ const deploy=process.argv.includes('--deploy');
 const {assets,samples}=deploy ? await prepareDeployment() : {assets:{},samples:{}};
 const revision=createHash('sha256').update(JSON.stringify(assets.worker)||'')
     .update(await readFile('src/engine.js')).update(await readFile('package-lock.json')).digest('hex').slice(0,16);
-const entries=['home','app','worker','javascript','python','java'];
+const entries=['home','app','bank','worker','javascript','python','java'];
 if(deploy) entries.push('sample');
 await Promise.all(entries.map(name=>build({
     ...(name==='java' ? {stdin: {contents:javaWorker,resolveDir:'src',sourcefile:'java.js'}} :
@@ -40,6 +40,10 @@ await Promise.all(entries.map(name=>build({
     define:{BYTEPAD_ASSETS:JSON.stringify(assets[name] || {}),BYTEPAD_SAMPLES:JSON.stringify(samples),
         BYTEPAD_REVISION:JSON.stringify(deploy?revision:'')},
     platform:'browser',
+    // Keep one cacheable question bank shared by the homepage and editor.
+    plugins:[{name:'question-bank',setup(ctx){
+        ctx.onResolve({filter:/^\.\/bank\.js$/},()=>({path:'./bank.js',external:true}));
+    }}],
     // QuickJS and TeaVM conditionally import these only in their Node paths.
     external:['module','node:fs/promises'],bundle:true,minify:true,format:'esm',target:'es2022',
     outfile:'dist/'+name+'.js',logLevel:'info'})));

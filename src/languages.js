@@ -14,6 +14,7 @@ export function versionName(lang, std) {
 
 export function validProgram(x) {
     return x && Object.hasOwn(languages,x.lang) && languages[x.lang].standards.includes(x.std) &&
+        (x.problem===undefined || (typeof x.problem==='string' && /^[a-z]+-\d{3}$/.test(x.problem))) &&
         typeof x.input==='string' && typeof x.source==='string' && typeof x.name==='string' &&
         /^[\w-]{1,48}\.[a-z]+$/.test(x.name) && x.name.endsWith('.'+x.lang);
 }

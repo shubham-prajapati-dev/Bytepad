@@ -1,5 +1,6 @@
 import {languages,validProgram} from './languages.js';
 import {examples} from './examples.js';
+import {showCompanies} from './companies.js';
 import {logo} from './icons.js';
 import {createElement,Search,Sun,Moon,ChevronDown,ArrowRight,ArrowUpRight,
     CodeXml,BookOpen,Folder,FolderOpen,Github,X,SearchX} from 'lucide';
@@ -74,16 +75,19 @@ for(const [lang,name,art] of [['py','main','byte'],['cpp','sum','calculator'],['
 }
 
 const query=$('#query'),results=$('#results'),tabs=[...document.querySelectorAll('[data-view]')];
-const compact=matchMedia('(max-width: 389px)');
+const compact=matchMedia('(max-width: 520px)');
+let view='languages',selection='';
 function hint(){
-    query.placeholder=compact.matches?'Search Bytepad…':'Search languages, examples, or files…';
+    if(compact.matches)query.placeholder=view==='examples'?'Search companies or topics…':'Search Bytepad…';
+    else query.placeholder=view==='examples'?'Search companies, topics or questions…':
+        'Search languages, companies, questions, or files…';
 }
 compact.addEventListener('change',hint);
-hint();
-let view='languages';
-function choose(next){
+function choose(next,id=''){
     view=next;
+    selection=id;
     query.value='';
+    hint();
     render();
 }
 function render(){
@@ -97,8 +101,15 @@ function render(){
     $('#search kbd').hidden=!!query.value;
     $('#clear').hidden=!query.value;
     for(const tab of tabs)tab.setAttribute('aria-pressed',String(!text && view===tab.dataset.view));
+    const current=data.files?.[data.index]?.lang;
+    const lang=Object.hasOwn(languages,current)?current:'cpp';
+    if(!text && view==='examples'){
+        total+=showCompanies(results,'',selection,lang);
+        results.append(el('h2','group-title','Starter examples'));
+    }
     for(const [group,items] of Object.entries(groups)){
         if(!text && view!==group)continue;
+        if(text && group==='files')total+=showCompanies(results,text,'',lang);
         const list=el('div','grid '+group);
         for(const {lang,title,params} of items){
             const label=languages[lang].label;
@@ -142,17 +153,35 @@ function clearSearch(){
     render();
     query.focus();
 }
-for(const tab of tabs)tab.onclick=()=>choose(tab.dataset.view);
+function openExamples(){
+    choose('examples',location.hash.split('/')[1]);
+    $('#search').scrollIntoView({block:'start'});
+}
+window.addEventListener('hashchange',()=>{
+    if(location.hash.startsWith('#examples'))openExamples();
+    else if(!location.hash)choose('languages');
+});
+for(const tab of tabs)tab.onclick=()=>{
+    const next=tab.dataset.view;
+    history.replaceState(null,'',location.pathname+location.search+(next==='examples'?'#examples':''));
+    choose(next);
+};
 $('#all').onclick=()=>{
-    choose('examples');
-    $('.switch').scrollIntoView({block:'start'});
+    tabs[1].click();
+    $('#search').scrollIntoView({block:'start'});
     tabs[1].focus({preventScroll:true});
+};
+document.querySelector('nav a[href="#examples"]').onclick=()=>{
+    if(location.hash==='#examples')openExamples();
 };
 $('#clear').onclick=clearSearch;
 query.oninput=render;
 $('#search').onsubmit=e=>{
     e.preventDefault();
-    results.querySelector('a')?.click();
+    const first=results.querySelector('.card,.practice');
+    if(first?.classList.contains('practice') && results.querySelectorAll('.practice').length>1){
+        results.querySelector('.question-tools').scrollIntoView({block:'start'});
+    }else first?.click();
 };
 document.addEventListener('keydown',e=>{
     if(e.key==='Escape' && menu.open){
@@ -170,4 +199,6 @@ function refresh(){
 }
 window.addEventListener('pageshow',refresh);
 window.addEventListener('storage',e=>{if(e.key==='bytepad.v1')refresh();});
-refresh();
+hint();
+if(location.hash.startsWith('#examples'))openExamples();
+else refresh();

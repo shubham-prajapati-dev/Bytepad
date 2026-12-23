@@ -1,0 +1,8 @@
+.problem-body{font-size:.92rem;line-height:1.6;overflow-wrap:anywhere;text-align:left}
+.problem-body p{margin:0 0 10px}
+.problem-body strong{font-weight:620;color:var(--text);margin-right:4px}
+.problem-body .problem-meta{font-size:.82rem;color:var(--muted);margin:10px 0}
+.problem-body a,#problem-detail a{color:var(--accent,var(--purple));text-decoration:underline;text-underline-offset:3px}
+.samples{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));gap:12px;margin:16px 0}
+.samples strong{font-size:.84rem}
+.samples pre{margin:5px 0 0;padding:11px 14px;background:var(--base,var(--page));border:1px solid var(--line);border-radius:9px;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--text);font:400 .88rem/1.5 var(--mono,Consolas,monospace)}

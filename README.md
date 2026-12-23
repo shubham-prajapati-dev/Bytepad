@@ -4,6 +4,14 @@ Bytepad runs C++, Python, JavaScript, Java and C in the browser. The editor, fon
 
 The homepage at `/` lets you search languages, examples and open files. **Start coding** opens `/editor.html` with the most recent workspace. Click the Bytepad logo in the editor to go home. A language link such as `/editor.html?lang=py` opens a matching draft or creates one. Example links such as `/editor.html?lang=cpp&example=sum` preserve your edited drafts. Older share links with `/#code=…` still open in the editor.
 
+## Company practice
+
+Open [Examples → Companies](https://bytepad-code.vercel.app/#examples) or choose **Examples → Company questions** in the editor. Search with a company name, topic, section, or question number, such as `TCS Q001`. Choose **Code in** and select **Practice**. A link like `/editor.html?lang=py&problem=tcs-001` reopens the existing draft for that language and problem, or creates one with sample input.
+
+The **Problem** panel includes the prompt, input and output formats, constraints, source and an editable example via **Use sample input**. **Run** compares your output with the displayed example only when the input matches. It ignores trailing whitespace and preserves indentation. Other valid solutions can have different output. No hidden tests run.
+
+The [question bank](./src/bank.js) includes 123 entries from TCS-NQT-Coding-Questions.pdf, pages 2–42. Section names, source caveats and original examples are retained. Shorthand examples are converted into console input, including dimensions for matrices. The command-line archive uses standard input in Bytepad. The other 44 problems are practice adaptations based on linked PrepInsta and GeeksforGeeks collections. Company groups are for browsing and do not imply endorsement or verified exam provenance.
+
 ## Deploy to Vercel
 
 Import the GitHub repository with the repository root as the **Root Directory** and **Other** as the framework preset. The included [vercel.json](./vercel.json) runs `npm run build -- --deploy` and publishes `dist/`. Leave the install command on automatic. No API keys, environment variables or running Node server are required for the deployed app.

@@ -6,7 +6,7 @@
   "scripts": {
     "build": "node build.mjs",
     "start": "node serve.mjs",
-    "test": "node test.mjs && node test-languages.mjs"
+    "test": "node test-practice.mjs && node test.mjs && node test-languages.mjs"
   },
   "dependencies": {
     "@antonz/python-wasi": "^3.12.0",

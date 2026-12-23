@@ -10,6 +10,7 @@
   <link rel="preload" href="./inter.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./jetbrains-mono.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./practice.css">
   <script type="module" src="./app.js"></script>
 </head>
 <body>
@@ -63,13 +64,16 @@
       <div id="row" class="split" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Adjust input height"></div>
       <section class="panel" id="output">
         <div class="bar">
-          <h2><i data-i="SquareTerminal"></i>Output</h2>
+          <h2 id="output-title"><i data-i="SquareTerminal"></i>Output</h2>
+          <button id="show-problem" aria-controls="problem-detail" hidden>Problem</button>
+          <button id="show-output" aria-controls="console" hidden>Output</button>
           <div class="spacer"></div>
           <button class="icon" id="copy-out" title="Copy output" aria-label="Copy output"><i data-i="Copy"></i></button>
           <button class="icon" id="clear-out" title="Clear output" aria-label="Clear output"><i data-i="Trash2"></i></button>
           <span class="divider"></span>
           <button class="icon" data-zoom="output" title="Expand output" aria-label="Expand output"><i data-i="Maximize"></i></button>
         </div>
+        <div id="problem-detail" tabindex="0" hidden></div>
         <div id="console" aria-live="polite"></div>
         <template id="idle">
           <div class="empty">

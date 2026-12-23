@@ -123,6 +123,17 @@ footer{height:37px;display:flex;align-items:center;gap:20px;border-top:1px solid
 .empty strong{font-weight:600;font-size:1.1rem;letter-spacing:-.35px}
 .empty p{color:var(--muted);font-size:.91rem;margin-top:5px;line-height:1.55}
 #output{container-type:size}
+#output [hidden]{display:none!important}
+#show-problem,#show-output{font-size:.9rem;padding:0 10px;height:34px}
+#output [aria-pressed=true]{background:var(--soft);color:var(--accent)}
+#problem-detail{padding:16px 19px 8px;overflow:auto;flex:1;font-size:.84rem}
+#problem-detail h3{margin:10px 0 4px;font-size:1.1rem;line-height:1.35}
+#problem-detail .problem-body{color:var(--mid)}
+@container (width < 345px){
+  #show-problem,#show-output{padding:0 6px;font-size:.81rem}
+  #output .bar{padding-inline:6px}
+  #output .bar .divider{display:none}
+}
 @container (height < 250px){.empty img{display:none}.empty{padding-bottom:0}}
 @container (height < 138px){.empty p{display:none}}
 pre{padding:18px 21px;flex:1;white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto}
