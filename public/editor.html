@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="description" content="Write and run C++, Python, JavaScript, Java and C in your browser. Explore examples, supply input and save your work on this device.">
+  <meta name="referrer" content="no-referrer">
+  <title>Bytepad • Online code editor</title>
+  <link rel="icon" href="./logo.svg">
+  <link rel="preload" href="./inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./jetbrains-mono.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header>
+    <h1><a href="./" aria-label="Bytepad home"><img src="./logo.svg" width="36" height="36" alt="">Bytepad</a></h1>
+    <span class="divider brand-divider"></span>
+    <button class="bordered" id="language" aria-label="Choose language and version" aria-expanded="false"></button>
+    <button id="examples" aria-expanded="false" aria-label="Examples"><i data-i="BookOpen"></i><span>Examples</span><i data-i="ChevronDown"></i></button>
+    <div class="spacer"></div>
+    <button id="history" title="Run history" aria-label="Run history"><i data-i="History"></i><span>History</span></button>
+    <button class="icon" id="theme" aria-label="Switch theme" title="Switch theme"><i data-i="Sun"></i></button>
+    <button class="icon" id="settings" aria-label="Editor settings" title="Editor settings"><i data-i="Settings"></i></button>
+    <span class="divider tools-divider"></span>
+    <button class="bordered" id="share" aria-label="Share code"><i data-i="Share2"></i><span>Share</span></button>
+    <button class="icon" id="more" aria-label="More actions" aria-expanded="false"><i data-i="Ellipsis"></i></button>
+    <button class="primary" id="run" aria-keyshortcuts="Control+Enter Meta+Enter" title="Run code (Ctrl + Enter)"><i data-i="Play"></i>Run</button>
+  </header>
+  <main>
+    <section class="panel code" aria-label="Code editor" id="code">
+      <div class="bar tabs-bar">
+        <div id="tabs" role="tablist" aria-label="Programs"></div>
+        <button class="icon" title="New program" aria-label="New program" id="new"><i data-i="Plus"></i></button>
+        <div class="spacer"></div>
+        <button class="icon" id="reset" title="Reset to starter code" aria-label="Reset to starter code"><i data-i="RotateCcw"></i></button>
+        <button class="icon" id="copy" title="Copy code" aria-label="Copy code"><i data-i="Copy"></i></button>
+        <button class="icon" id="download" title="Download source file" aria-label="Download source file"><i data-i="Download"></i></button>
+        <span class="divider"></span>
+        <button class="icon" data-zoom="code" title="Expand editor" aria-label="Expand editor"><i data-i="Maximize"></i></button>
+      </div>
+      <div id="editor"></div>
+      <footer>
+        <span id="saved"><i data-i="CloudCheck"></i> Saved locally</span>
+        <div class="spacer"></div>
+        <span id="position">Ln 1, Col 1</span>
+        <span id="spaces">Spaces: 4</span>
+        <span>UTF-8</span>
+      </footer>
+    </section>
+    <div id="col" class="split" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Adjust editor width"></div>
+    <div id="panels">
+      <section class="panel" id="input">
+        <div class="bar">
+          <h2><i data-i="Keyboard"></i><label for="stdin">Input</label></h2>
+          <span class="tag">STDIN</span>
+          <div class="spacer"></div>
+          <button class="icon" id="clear-in" aria-label="Clear input" title="Clear input"><i data-i="Trash2"></i></button>
+          <button class="icon" id="fold" aria-label="Collapse input" title="Collapse input" aria-expanded="true"><i data-i="ChevronUp"></i></button>
+        </div>
+        <textarea id="stdin" placeholder="Enter program input here..." spellcheck="false" autocorrect="off" autocapitalize="off"></textarea>
+      </section>
+      <div id="row" class="split" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Adjust input height"></div>
+      <section class="panel" id="output">
+        <div class="bar">
+          <h2><i data-i="SquareTerminal"></i>Output</h2>
+          <div class="spacer"></div>
+          <button class="icon" id="copy-out" title="Copy output" aria-label="Copy output"><i data-i="Copy"></i></button>
+          <button class="icon" id="clear-out" title="Clear output" aria-label="Clear output"><i data-i="Trash2"></i></button>
+          <span class="divider"></span>
+          <button class="icon" data-zoom="output" title="Expand output" aria-label="Expand output"><i data-i="Maximize"></i></button>
+        </div>
+        <div id="console" aria-live="polite"></div>
+        <template id="idle">
+          <div class="empty">
+            <img src="./byte.svg" alt="" width="236" height="142">
+            <strong>Ready to run</strong>
+            <p>Run your code to see the output here.</p>
+          </div>
+        </template>
+      </section>
+    </div>
+  </main>
+  <div id="menu" popover="auto"></div>
+  <dialog aria-labelledby="dialog-title">
+    <div class="dialog-bar">
+      <h2 id="dialog-title"></h2>
+      <div class="spacer"></div>
+      <button id="cancel" class="icon" title="Close" aria-label="Close"><i data-i="X"></i></button>
+    </div>
+    <div id="body"></div>
+  </dialog>
+  <div id="toast" role="status" popover="manual"></div>
+</body>
+</html>

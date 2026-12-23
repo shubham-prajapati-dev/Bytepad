@@ -32,7 +32,7 @@ const deploy=process.argv.includes('--deploy');
 const {assets,samples}=deploy ? await prepareDeployment() : {assets:{},samples:{}};
 const revision=createHash('sha256').update(JSON.stringify(assets.worker)||'')
     .update(await readFile('src/engine.js')).update(await readFile('package-lock.json')).digest('hex').slice(0,16);
-const entries=['app','worker','javascript','python','java'];
+const entries=['home','app','worker','javascript','python','java'];
 if(deploy) entries.push('sample');
 await Promise.all(entries.map(name=>build({
     ...(name==='java' ? {stdin: {contents:javaWorker,resolveDir:'src',sourcefile:'java.js'}} :

@@ -2,6 +2,8 @@
 
 Bytepad runs C++, Python, JavaScript, Java and C in the browser. The editor, fonts and language runtimes are included in the ZIP. No API keys or external compiler services are required.
 
+The homepage at `/` lets you search languages, examples and open files. **Start coding** opens `/editor.html` with the most recent workspace. Click the Bytepad logo in the editor to go home. A language link such as `/editor.html?lang=py` opens a matching draft or creates one. Example links such as `/editor.html?lang=cpp&example=sum` preserve your edited drafts. Older share links with `/#code=…` still open in the editor.
+
 ## Deploy to Vercel
 
 Import the GitHub repository with the repository root as the **Root Directory** and **Other** as the framework preset. The included [vercel.json](./vercel.json) runs `npm run build -- --deploy` and publishes `dist/`. Leave the install command on automatic. No API keys, environment variables or running Node server are required for the deployed app.
@@ -23,7 +25,7 @@ The deployment build compiles the bundled C and C++ examples ahead of time. The 
 
 1. Extract the ZIP and open a terminal in the folder that contains this file.
 2. Use Node.js 22 or newer to run `node serve.mjs`.
-3. Open [Bytepad](http://127.0.0.1:4173/) in a modern browser and select **Run** or press **Ctrl + Enter**. On macOS use **Command + Enter**.
+3. Open [Bytepad](http://127.0.0.1:4173/) in a modern browser, choose **Start coding**, then select **Run** or press **Ctrl + Enter**. On macOS use **Command + Enter**.
 4. Type a name into Input and run again. Select the language button near the Bytepad logo to switch languages. Each language opens a separate draft.
 5. To test numbers in any language, open **Examples** and select **Sum of two numbers**. With input `12 30`, expect `42`.
 
@@ -44,7 +46,8 @@ Run the build again after changing source files and refresh the page. You can se
 
 | File | Purpose |
 | --- | --- |
-| public/index.html, public/style.css | Layout, accessible controls and themes |
+| public/index.html, public/home.css, src/home.js | Homepage, language selection, example search and saved files |
+| public/editor.html, public/style.css | Editor layout, accessible controls and themes |
 | src/app.js | Program tabs, local persistence, history, sharing, run controls and timeouts |
 | src/editor.js | CodeMirror syntax highlighting, shortcuts and indentation |
 | src/languages.js, src/examples.js | Language definitions, sample programs and inputs |

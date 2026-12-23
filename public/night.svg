@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 144" preserveAspectRatio="none" shape-rendering="crispEdges">
+ <defs>
+  <radialGradient id="dusk">
+   <stop stop-color="#7142cd" stop-opacity=".5"/><stop offset=".6" stop-color="#4e2d9e" stop-opacity=".24"/><stop offset="1" stop-color="#2b1c63" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="ridge" x2="0" y2="1"><stop stop-color="#4d3687"/><stop offset=".96" stop-color="#251949"/></linearGradient>
+  <linearGradient id="face" x2="0" y2="1"><stop stop-color="#2c2155"/><stop offset="1" stop-color="#16142e"/></linearGradient>
+  <path id="star" d="M0-2h1v2h2v1H1v2H0V1h-2V0h2z"/>
+  <path id="spark" d="M0-1h1v1h1v1H1v1H0V1h-1V0h1z"/>
+  <path id="tree" d="M0 0h1v3h1v2h1v2H2v1h1v2h1v2H2v1h1v1h1v2h1v1H2v2h2v1h1v2h1v2H1v4H0v-4h-5v-2h1v-2h1v-1h2v-2h-3v-1h1v-2h1v-1h1v-1h-2v-2h1V8h1V7h-1V5h1V3h1z"/>
+  <path id="pine" d="M0 0h1v3h1v2h1v1H2v1h1v2h1v1H2v2h1v1h1v2h1v1H1v3H0v-3h-4v-1h1v-2h1v-1h1v-2h-2V9h1V7h1V6h-1V5h1V3h1z"/>
+  <g id="grove">
+    <use href="#pine" y="5"/><use href="#tree" x="7"/><use href="#pine" x="13" y="8"/>
+    <use href="#pine" x="19" y="5"/><use href="#tree" x="26" y="2"/><use href="#pine" x="32" y="10"/>
+  </g>
+  <g id="stars" fill="#a88af7">
+   <path opacity=".55" d="M7 29h1v1H7zm15-16h1v1h-1zm20 25h1v1h-1zm28-21h1v1h-1zm9 32h1v1h-1zm22 14h1v1h-1zm-72 4h1v1h-1zM53 9h1v1h-1zM15 58h1v1h-1zM118 37h1v1h-1zM163 11h1v1h-1zM67 69h1v1h-1zM134 63h1v1h-1zM28 43h1v1h-1zM47 75h1v1h-1zM100 10h1v1h-1z"/>
+   <use href="#spark" x="57" y="42"/><use href="#spark" x="95" y="29" opacity=".65"/>
+   <use href="#spark" x="37" y="18" opacity=".45"/>
+  </g>
+ </defs>
+ <ellipse cx="22" cy="111" rx="148" ry="106" fill="url(#dusk)"/>
+ <ellipse cx="455" cy="111" rx="145" ry="104" fill="url(#dusk)"/>
+ <use href="#stars"/>
+ <use href="#stars" transform="translate(480 0) scale(-1 1)"/>
+ <g fill="#d3b8ff"><use href="#star" x="20" y="36"/><use href="#spark" x="87" y="70"/><use href="#spark" x="403" y="26"/><use href="#star" x="393" y="54"/><use href="#spark" x="463" y="61"/></g>
+ <g fill="#9566ff" opacity=".58"><use href="#spark" x="126" y="20"/><use href="#star" x="48" y="58"/><use href="#star" x="448" y="21"/><use href="#spark" x="336" y="18"/><use href="#spark" x="372" y="72"/></g>
+ <g fill="#8d63ed">
+  <path opacity=".3" d="M52 29h3v1h-3zm3-1h3v1h-3zm3-1h3v1h-3zm3-1h3v1h-3zm3-1h3v1h-3z"/>
+  <path opacity=".7" d="M44 32h2v1h-2zm2-1h3v1h-3zm3-1h3v1h-3z"/>
+  <path fill="#e1d1ff" d="M42 32h2v2h-2z"/>
+ </g>
+ <g fill="#8456db" opacity=".26">
+   <path d="M0 62h8v-2h4v-2h8v2h3v2h4v1h6v1H0zM27 80h23v-2h5v-2h7v2h11v2h5v1H27zM0 70h11v1H0zM40 68h6v1h-6zM67 84h17v1H67z"/>
+   <path d="M431 67h12v-2h5v-2h4v-1h7v2h4v2h4v1h13v2h-49zM389 81h14v-2h8v-2h6v1h7v2h5v2h-40zM441 73h14v1h-14zm-47 12h10v1h-10z"/>
+ </g>
+ <path fill="url(#ridge)" opacity=".7" d="M0 90h7v-3h8v-3h5v-3h7v3h8v3h7v2h8v4h10v3h8v-3h5v-3h5v-2h5v3h6v3h5v2h6v3h9v3h8v3h11v3h13v3h10v4h22v4h14v5h18v9H0zM480 82h-8v-3h-6v-3h-5v2h-4v3h-6v4h-4v2h-6v3h-10v4h-7v-2h-6v-4h-7v-2h-6v-3h-6v2h-4v2h-4v3h-4v4h-5v2h-6v3h-6v4h-11v3h-8v3h-14v3h-9v4h-15v3h-10v3h-19v12h196z"/>
+ <path fill="#7756b6" opacity=".48" d="M68 93h5v-3h5v-2h5v2h-4v2h-3v2h-8zM387 90h4v-3h4v-2h4v-2h6v2h-5v2h-4v2h-3v2h-6zM441 90h6v-3h4v-2h-3v1h-3v2h-4z"/>
+ <path fill="url(#face)" d="M0 72h6v4h4v4h4v3h5v4h7v3h6v4h7v3h5v-2h4v-2h4v-2h5v3h4v3h5v4h7v4h10v3h13v3h10v2h14v4h13v3h15v5h27v19H0zm480 14h-8v4h-9v2h-8v3h-7v4h-8v3h-6v-4h-7v-2h-6v-2h-5v-4h-6v3h-3v3h-7v3h-6v4h-10v3h-8v2h-12v3h-14v3h-12v4h-13v3h-10v6h-23v17h188z"/>
+ <g fill="#19152f">
+   <use href="#grove" x="0" y="77"/><use href="#pine" x="34" y="89"/><use href="#grove" x="41" y="91"/>
+   <use href="#grove" x="77" y="101"/><use href="#grove" x="390" y="94"/><use href="#grove" x="442" y="80"/>
+   <path d="M0 95h34v6h18v7h24v4h18v4h16v7h24v19H0zm480 0h-22v5h-18v4h-30v5h-23v7h-23v8h-17v20h133z"/>
+ </g>
+ <g fill="#0d0e1a">
+   <use href="#tree" x="3" y="63" transform="translate(0 -23) scale(1.4)"/><use href="#tree" x="15" y="78"/>
+   <use href="#grove" x="21" y="86"/><use href="#grove" x="52" y="99"/>
+   <use href="#pine" x="403" y="103"/><use href="#grove" x="410" y="96"/><use href="#grove" x="443" y="83"/>
+   <use href="#tree" x="468" y="72"/><use href="#tree" x="474" y="76"/>
+   <path d="M0 94h13v5h13v4h6v2h10v4h14v3h8v4h17v5h22v2h16v4h21v17H0zm480 0h-14v4h-10v5h-16v5h-13v3h-11v4h-22v3h-15v4h-21v3h-17v19h139z"/>
+ </g>
+</svg>

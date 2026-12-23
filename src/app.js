@@ -113,17 +113,25 @@ function read(key,fallback) {
 }
 const data=read('v1',{});
 const prefs={size:16,spaces:4,wrap:innerWidth<=760,numbers:true,light:false,...data.prefs};
+const launch=new URLSearchParams(location.search);
+const requested=launch.get('lang');
+const requestedFile=launch.get('file');
+const initial=Object.hasOwn(languages,requested)?requested:null;
+const example=initial?examples[initial].findIndex(([,name])=>name===launch.get('example')):-1;
 const files=Array.isArray(data.files)?data.files.filter(valid):[];
-if(!files.length)files.push(newExample());
+if(!files.length)files.push(newExample(initial||'cpp',undefined,Math.max(0,example)));
 let file=files[data.index] || files[0];
 const runs=Array.isArray(data.runs)?data.runs.filter(valid):[];
 const results=new WeakMap();
 const state=$('#saved');
 let timer;
+let storedWorkspace;
 function save() {
     clearTimeout(timer);
     try{
-        localStorage.setItem('bytepad.v1',JSON.stringify({files,prefs,index:files.indexOf(file),runs}));
+        const snapshot=JSON.stringify({files,prefs,index:files.indexOf(file),runs});
+        localStorage.setItem('bytepad.v1',snapshot);
+        storedWorkspace=snapshot;
         state.classList.remove('failed');
         state.replaceChildren(icon('CloudCheck'),'Saved locally');
     }catch{
@@ -138,7 +146,19 @@ function changed(){
     timer=setTimeout(save,350);
 }
 window.addEventListener('pagehide',save);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
+function saveOnHide(){if(document.hidden)save();}
+document.addEventListener('visibilitychange',saveOnHide);
+// Back can restore an older editor from memory after a visit to the homepage.
+// Do not let that stale page overwrite drafts saved by a newer editor.
+window.addEventListener('pageshow',event=>{
+    if(!event.persisted || !storedWorkspace)return;
+    try{
+        if(localStorage.getItem('bytepad.v1')===storedWorkspace)return;
+    }catch{return;}
+    window.removeEventListener('pagehide',save);
+    document.removeEventListener('visibilitychange',saveOnHide);
+    location.reload();
+});
 const editor = createEditor($('#editor'),prefs,()=>{changed();scheduleWarmup();},(line,col)=>{
     $('#position').textContent='Ln '+line+', Col '+col;
 });
@@ -618,7 +638,31 @@ document.addEventListener('keydown',e=>{
         e.preventDefault();save();toast(state.textContent);
     }else if(e.key==='Escape'&&!anchor && main.dataset.zoom)zoom();
 },true);
+function openWorkspace(){
+    // Consume the launch request once. Refreshing resumes the current edit.
+    if(launch.has('lang') || launch.has('file')){
+        for(const key of ['lang','example','file'])launch.delete(key);
+        const rest=launch.toString();
+        history.replaceState(null,'',location.pathname+(rest?'?'+rest:'')+location.hash);
+    }
+    if(example>=0){
+        const draft=newExample(initial,undefined,example);
+        const match=files.find(f=>f.lang===initial && f.std===draft.std &&
+            f.source===draft.source && f.input===draft.input);
+        if(!match)return openNew(draft);
+        file=match;
+    }else if(initial){
+        if(file.lang!==initial){
+            const match=files.findLast(f=>f.lang===initial);
+            if(!match)return openNew(newExample(initial));
+            file=match;
+        }
+    }else if(requestedFile){
+        file=files.find(f=>f.name===requestedFile)||file;
+    }
+    selectFile(file);
+}
 syncPrefs();
-selectFile(file);
+openWorkspace();
 loadLink();
 

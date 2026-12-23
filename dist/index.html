@@ -3,93 +3,102 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="description" content="Write and run C++, Python, JavaScript, Java and C in your browser. Explore examples, supply input and save your work on this device.">
+  <meta name="description" content="Write, run and share code with Bytepad. Try Python, C++, JavaScript, Java and C online in your browser.">
   <meta name="referrer" content="no-referrer">
-  <title>Bytepad • Online code editor</title>
+  <title>Bytepad • Online compiler and code editor</title>
+  <script>
+    // Shared programs created before the homepage went live still open directly.
+    function openSharedProgram(){
+      if (location.hash.startsWith('#code=')) location.replace('./editor.html'+location.hash);
+    }
+    openSharedProgram();
+    window.addEventListener('hashchange',openSharedProgram);
+    try { document.documentElement.classList.toggle('light',!!JSON.parse(localStorage.getItem('bytepad.v1'))?.prefs?.light); } catch {}
+  </script>
   <link rel="icon" href="./logo.svg">
   <link rel="preload" href="./inter.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="./jetbrains-mono.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./style.css">
-  <script type="module" src="./app.js"></script>
+  <link rel="stylesheet" href="./home.css">
+  <script type="module" src="./home.js"></script>
 </head>
 <body>
   <header>
-    <h1><img src="./logo.svg" width="36" height="36" alt="">Bytepad</h1>
-    <span class="divider brand-divider"></span>
-    <button class="bordered" id="language" aria-label="Choose language and version" aria-expanded="false"></button>
-    <button id="examples" aria-expanded="false" aria-label="Examples"><i data-i="BookOpen"></i><span>Examples</span><i data-i="ChevronDown"></i></button>
-    <div class="spacer"></div>
-    <button id="history" title="Run history" aria-label="Run history"><i data-i="History"></i><span>History</span></button>
-    <button class="icon" id="theme" aria-label="Switch theme" title="Switch theme"><i data-i="Sun"></i></button>
-    <button class="icon" id="settings" aria-label="Editor settings" title="Editor settings"><i data-i="Settings"></i></button>
-    <span class="divider tools-divider"></span>
-    <button class="bordered" id="share" aria-label="Share code"><i data-i="Share2"></i><span>Share</span></button>
-    <button class="icon" id="more" aria-label="More actions" aria-expanded="false"><i data-i="Ellipsis"></i></button>
-    <button class="primary" id="run" aria-keyshortcuts="Control+Enter Meta+Enter" title="Run code (Ctrl + Enter)"><i data-i="Play"></i>Run</button>
+    <div class="navbar">
+      <a class="brand" href="./"><img src="./logo.svg" alt="" width="35" height="35">Bytepad</a>
+      <nav aria-label="Main">
+        <details id="languages">
+          <summary>Languages <i data-icon="down"></i></summary>
+          <div id="language-menu"></div>
+        </details>
+        <a href="#popular">Examples</a>
+        <a href="#help">How it works</a>
+      </nav>
+      <div class="tools">
+        <a class="icon github" href="https://github.com/shubham-prajapati-dev/Bytepad" aria-label="Bytepad on GitHub" title="GitHub"><i data-icon="github"></i></a>
+        <button class="icon" id="theme" aria-label="Switch theme"></button>
+      </div>
+      <a class="primary" href="./editor.html">Start coding <i data-icon="arrow"></i></a>
+    </div>
   </header>
   <main>
-    <section class="panel code" aria-label="Code editor" id="code">
-      <div class="bar tabs-bar">
-        <div id="tabs" role="tablist" aria-label="Programs"></div>
-        <button class="icon" title="New program" aria-label="New program" id="new"><i data-i="Plus"></i></button>
-        <div class="spacer"></div>
-        <button class="icon" id="reset" title="Reset to starter code" aria-label="Reset to starter code"><i data-i="RotateCcw"></i></button>
-        <button class="icon" id="copy" title="Copy code" aria-label="Copy code"><i data-i="Copy"></i></button>
-        <button class="icon" id="download" title="Download source file" aria-label="Download source file"><i data-i="Download"></i></button>
-        <span class="divider"></span>
-        <button class="icon" data-zoom="code" title="Expand editor" aria-label="Expand editor"><i data-i="Maximize"></i></button>
+    <section class="discover" aria-label="Find a program">
+      <div class="sky" aria-hidden="true"><img src="./moon.svg" alt=""></div>
+      <div class="wrap">
+        <h1>Code online with <span>Bytepad.</span></h1>
+        <p class="subtitle">Write, run, and share code right in your browser.</p>
+        <form role="search" id="search">
+          <i data-icon="search"></i>
+          <input id="query" type="search" placeholder="Search languages, examples, or files…" aria-label="Search languages, examples, or files" autocomplete="off" spellcheck="false" aria-keyshortcuts="/" maxlength="150">
+          <kbd aria-hidden="true">/</kbd>
+          <button id="clear" type="button" class="icon" aria-label="Clear search" hidden><i data-icon="close"></i></button>
+        </form>
+        <div class="switch" role="group" aria-label="Browse">
+          <button data-view="languages" aria-pressed="true"><i data-icon="code"></i>Languages</button>
+          <button data-view="examples" aria-pressed="false"><i data-icon="book"></i>Examples</button>
+          <button data-view="files" aria-pressed="false"><i data-icon="folder"></i>My files</button>
+        </div>
+        <div id="status" role="status" class="sr-only"></div>
+        <div id="results"></div>
+        <noscript>Enable JavaScript to search and run programs.</noscript>
       </div>
-      <div id="editor"></div>
-      <footer>
-        <span id="saved"><i data-i="CloudCheck"></i> Saved locally</span>
-        <div class="spacer"></div>
-        <span id="position">Ln 1, Col 1</span>
-        <span id="spaces">Spaces: 4</span>
-        <span>UTF-8</span>
-      </footer>
     </section>
-    <div id="col" class="split" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Adjust editor width"></div>
-    <div id="panels">
-      <section class="panel" id="input">
-        <div class="bar">
-          <h2><i data-i="Keyboard"></i><label for="stdin">Input</label></h2>
-          <span class="tag">STDIN</span>
-          <div class="spacer"></div>
-          <button class="icon" id="clear-in" aria-label="Clear input" title="Clear input"><i data-i="Trash2"></i></button>
-          <button class="icon" id="fold" aria-label="Collapse input" title="Collapse input" aria-expanded="true"><i data-i="ChevronUp"></i></button>
+    <section id="popular" aria-labelledby="popular-title">
+      <div class="wrap">
+        <div class="section-title">
+          <h2 id="popular-title">Popular examples</h2>
+          <button id="all">View all examples <i data-icon="arrow"></i></button>
         </div>
-        <textarea id="stdin" placeholder="Enter program input here..." spellcheck="false" autocorrect="off" autocapitalize="off"></textarea>
-      </section>
-      <div id="row" class="split" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Adjust input height"></div>
-      <section class="panel" id="output">
-        <div class="bar">
-          <h2><i data-i="SquareTerminal"></i>Output</h2>
-          <div class="spacer"></div>
-          <button class="icon" id="copy-out" title="Copy output" aria-label="Copy output"><i data-i="Copy"></i></button>
-          <button class="icon" id="clear-out" title="Clear output" aria-label="Clear output"><i data-i="Trash2"></i></button>
-          <span class="divider"></span>
-          <button class="icon" data-zoom="output" title="Expand output" aria-label="Expand output"><i data-i="Maximize"></i></button>
-        </div>
-        <div id="console" aria-live="polite"></div>
-        <template id="idle">
-          <div class="empty">
-            <img src="./byte.svg" alt="" width="236" height="142">
-            <strong>Ready to run</strong>
-            <p>Run your code to see the output here.</p>
-          </div>
-        </template>
-      </section>
-    </div>
+        <div class="picks"></div>
+      </div>
+    </section>
+    <section class="wrap help" id="help" aria-labelledby="help-title">
+      <h2 id="help-title">How it works</h2>
+      <div class="questions">
+        <details>
+          <summary>How do I run a program?<i data-icon="down"></i></summary>
+          <p>Choose a language or example, edit the code, and add any values it needs in Input. Click Run or press Ctrl + Enter (⌘ + Enter on Mac). The result appears in Output.</p>
+        </details>
+        <details>
+          <summary>Do I need to install anything?<i data-icon="down"></i></summary>
+          <p>Bytepad runs programs in your browser. The first time you use a language, it downloads the tools it needs. Your browser can reuse those files on later runs.</p>
+        </details>
+        <details>
+          <summary>Where are my files saved?<i data-icon="down"></i></summary>
+          <p>Your open programs are saved in this browser and appear under My files. Download a copy from the editor before clearing your browser data or switching devices.</p>
+        </details>
+        <details>
+          <summary>Can I share my code?<i data-icon="down"></i></summary>
+          <p>Choose Share in the editor to create a link. Anyone with the link can read your code and input, so remove any private information first.</p>
+        </details>
+      </div>
+    </section>
   </main>
-  <div id="menu" popover="auto"></div>
-  <dialog aria-labelledby="dialog-title">
-    <div class="dialog-bar">
-      <h2 id="dialog-title"></h2>
-      <div class="spacer"></div>
-      <button id="cancel" class="icon" title="Close" aria-label="Close"><i data-i="X"></i></button>
+  <footer>
+    <div class="wrap">
+      <a class="brand" href="./"><img src="./logo.svg" alt="" width="28" height="28">Bytepad</a>
+      <a href="./editor.html">Open editor</a>
+      <a href="https://github.com/shubham-prajapati-dev/Bytepad">GitHub <i data-icon="external"></i></a>
+      <a href="./notices.txt">Licenses</a>
     </div>
-    <div id="body"></div>
-  </dialog>
-  <div id="toast" role="status" popover="manual"></div>
+  </footer>
 </body>
 </html>
