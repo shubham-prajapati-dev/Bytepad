@@ -1,8 +1,8 @@
 import {createEditor,javaEntry} from './editor.js';
 import {languages,versionName,validProgram as valid} from './languages.js';
 import {examples} from './examples.js';
-import {byId,companies} from './bank.js';
-import {questionBody} from './practice.js';
+import * as bank from './bank.js';
+import {questionBody,companyMark} from './practice.js';
 import {practiceDraft,sampleMatches} from './practice-draft.js';
 import {icon,logo} from './icons.js';
 import {strToU8,strFromU8,deflateSync,inflateSync} from 'fflate';
@@ -119,6 +119,14 @@ const prefs={size:16,spaces:4,wrap:innerWidth<=760,numbers:true,light:false,...d
 const launch=new URLSearchParams(location.search);
 const requested=launch.get('lang');
 const requestedFile=launch.get('file');
+let {byId,companies}=bank;
+async function loadCatalog(){
+    if(byId===bank.byId)({byId,companies}=await import('./catalog.js'));
+}
+const isLeetCode=f=>typeof f?.problem==='string' && f.problem.startsWith('lc-');
+if(launch.get('problem')?.startsWith('lc-') || [data.files,data.runs].some(list=>Array.isArray(list)&&list.some(isLeetCode))){
+    await loadCatalog();
+}
 const requestedProblem=byId.get(launch.get('problem'));
 const initial=Object.hasOwn(languages,requested)?requested:null;
 const example=initial?examples[initial].findIndex(([,name])=>name===launch.get('example')):-1;
@@ -233,7 +241,8 @@ function renderProblem(q){
         fold(false);
         toast('Sample input restored');
     };
-    problemPanel.append(back,element('h3',q.number+' · '+q.title),questionBody(q,restore));
+    problemPanel.append(companyMark(q.company),back,element('h3',q.number+' · '+q.title),questionBody(q,restore));
+    if(q.lc)stdin.placeholder='Enter your own test input here';
     problemPanel.scrollTop=0;
 }
 function selectFile(f){
@@ -266,7 +275,7 @@ function closeTab(f) {
     if(examples[f.lang].some(([, ,input,source])=>input===f.input && source===f.source))close();
     else confirmAction('Close '+f.name+'?','This removes the draft and its input from this browser. Previous runs stay in History.','Close tab',close);
 }
-$('#reset').onclick=()=>confirmAction('Reset '+file.name+'?',byId.has(file.problem)?
+$('#reset').onclick=()=>confirmAction('Reset '+file.name+'?',byId.get(file.problem)?.expected?
     'Restore the starter code and sample input, and clear the output.':
     'Replace this program with the starter code and clear its input and output.','Reset',()=>{
     if(job?.file===file)stop();
@@ -404,7 +413,7 @@ function share(){
         actions(button('Copy link',()=>copy(link.href,'Link'),'primary','Link'))]);
 }
 $('#share').onclick=share;
-function loadLink(){
+async function loadLink(){
     if(!location.hash.startsWith('#code='))return;
     const hash=location.hash.slice(6);
     history.replaceState(null,'',location.pathname+location.search);
@@ -415,6 +424,7 @@ function loadLink(){
         if(unzipped.length>128000)throw Error();
         const f=JSON.parse(strFromU8(unzipped));
         if(!valid(f)) throw Error();
+        if(isLeetCode(f))await loadCatalog();
         openNew(dataOf(f));
         toast('Opened a shared copy. Review it before running.');
     } catch {toast('This code link is incomplete or invalid.');}
@@ -587,7 +597,7 @@ function finish(data,reset=false){
     if(reset)discard(job.slot);
     const f=job.file;
     const q=byId.get(job.draft.problem);
-    if(q && data.kind==='success' && job.draft.input===q.input){
+    if(q?.expected!==undefined && data.kind==='success' && job.draft.input===q.input){
         const matched=sampleMatches(q,data.output);
         data.title=matched?'Sample matched':'Sample differs';
         if(!matched)data.kind='info';

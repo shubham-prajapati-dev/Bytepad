@@ -12,6 +12,12 @@ The **Problem** panel includes the prompt, input and output formats, constraints
 
 The [question bank](./src/bank.js) includes 123 entries from TCS-NQT-Coding-Questions.pdf, pages 2–42. Section names, source caveats and original examples are retained. Shorthand examples are converted into console input, including dimensions for matrices. The command-line archive uses standard input in Bytepad. The other 44 problems are practice adaptations based on linked PrepInsta and GeeksforGeeks collections. Company groups are for browsing and do not imply endorsement or verified exam provenance.
 
+The [LeetCode catalogue](./src/leetcode.json) preserves the supplied workbook's 5,502 ranked and 7,605 additional entries for 264 companies. The 2,790 problem titles and slugs are stored by LeetCode ID. Each company's rows are triples of ID, relative frequency and recent flag. Rank follows the original order on the Ranked sheet. Recent refers to six months before the workbook's undated snapshot. These are [community-reported associations](https://github.com/liquidslr/leetcode-company-wise-problems). The service and product filters are broad browsing categories assigned in Bytepad.
+
+Choose **LeetCode** to read the original prompt and examples or **Practice** to test a console program in Bytepad. The workbook supplied links and metadata only. LeetCode drafts start with blank input and have no automatic sample check. Each company and language has its own draft. LeetCode may require an account or subscription for some links.
+
+[Company icons](./public/logos.json) are bundled locally using the brand site icons from the domains listed in the catalogue, retrieved through Google's favicon service and DuckDuckGo. Three other logo sources are [Dream11](https://brandequity.economictimes.indiatimes.com/news/business-of-brands/dream11-teams-up-with-happy-mcgarrybowen-to-unveil-its-new-brand-identity/63326581), [Dunzo](https://www.crunchbase.com/organization/dunzo) and [Info Edge](https://companiesmarketcap.com/img/company-logos/64/NAUKRI.NS.png). Marks identify the respective companies.
+
 ## Deploy to Vercel
 
 Import the GitHub repository with the repository root as the **Root Directory** and **Other** as the framework preset. The included [vercel.json](./vercel.json) runs `npm run build -- --deploy` and publishes `dist/`. Leave the install command on automatic. No API keys, environment variables or running Node server are required for the deployed app.

@@ -103,13 +103,13 @@ function render(){
     for(const tab of tabs)tab.setAttribute('aria-pressed',String(!text && view===tab.dataset.view));
     const current=data.files?.[data.index]?.lang;
     const lang=Object.hasOwn(languages,current)?current:'cpp';
-    if(!text && view==='examples'){
-        total+=showCompanies(results,'',selection,lang);
-        results.append(el('h2','group-title','Starter examples'));
+    if(view==='examples'){
+        total+=showCompanies(results,text,selection,lang);
+        if(!text)results.append(el('h2','group-title','Starter examples'));
     }
     for(const [group,items] of Object.entries(groups)){
         if(!text && view!==group)continue;
-        if(text && group==='files')total+=showCompanies(results,text,'',lang);
+        if(text && group==='files' && view!=='examples')total+=showCompanies(results,text,'',lang);
         const list=el('div','grid '+group);
         for(const {lang,title,params} of items){
             const label=languages[lang].label;
@@ -197,7 +197,10 @@ function refresh(){
     theme(!!saved().prefs?.light);
     render();
 }
-window.addEventListener('pageshow',refresh);
+window.addEventListener('pageshow',event=>{
+    if(event.persisted && (view==='examples'||query.value))theme(!!saved().prefs?.light);
+    else refresh();
+});
 window.addEventListener('storage',e=>{if(e.key==='bytepad.v1')refresh();});
 hint();
 if(location.hash.startsWith('#examples'))openExamples();

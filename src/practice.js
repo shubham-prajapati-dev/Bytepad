@@ -1,5 +1,31 @@
 import {companies} from './bank.js';
 
+let logos;
+export function companyMark(company){
+    const img=document.createElement('img');
+    img.className='company-mark';
+    img.alt='';
+    img.decoding='async';
+    // Fetch only on the first visit to company practice. No third-party image requests.
+    logos??=fetch('./logos.json').then(response=>response.json()).catch(()=>null);
+    logos.then(map=>{
+        if(map?.[company])img.src=map[company];
+        else img.hidden=true;
+    });
+    return img;
+}
+
+export function leetcodeLink(q){
+    const link=document.createElement('a');
+    link.className='leetcode-link';
+    link.href=q.source;
+    link.target='_blank';
+    link.rel='noopener noreferrer';
+    link.textContent='LeetCode ↗';
+    link.setAttribute('aria-label','Open '+q.title+' on LeetCode in a new tab');
+    return link;
+}
+
 export function questionBody(q,restore){
     const make=(tag,text='',cls='')=>{
         const node=document.createElement(tag);
@@ -9,6 +35,15 @@ export function questionBody(q,restore){
     };
     const company=companies[q.company];
     const box=make('div','','problem-body');
+    if(q.lc){
+        const rank=q.rank?'Rank '+q.rank:'Additional';
+        box.append(make('p',rank+' · '+q.difficulty+' · Relative frequency '+q.frequency+'/100','problem-meta'));
+        if(q.recent)box.append(make('p','Reported in the six months before the workbook snapshot. The snapshot date is unknown.','problem-meta'));
+        const prompt=make('p','Read the problem and examples on ');
+        prompt.append(leetcodeLink(q));
+        box.append(prompt,make('p','Use the Input panel to test your own console program in Bytepad. Submit your solution on LeetCode for judging.'));
+        return box;
+    }
     box.append(make('p',[q.section,q.topic,q.kind].join(' · '),'problem-meta'),make('p',q.statement));
     if(q.section==='Digital Command-Line Archive'){
         box.append(make('p','In Bytepad, read the arguments from standard input.','problem-meta'));
