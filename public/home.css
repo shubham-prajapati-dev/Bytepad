@@ -29,6 +29,10 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var
 header{background:var(--page);border-bottom:1px solid color-mix(in srgb,var(--line) 75%,transparent);position:relative;z-index:2}
 .navbar{display:flex;align-items:center;height:74px;max-width:1680px;margin:auto;padding:0 4%;gap:26px}
 .brand{font-size:1.5rem;letter-spacing:-.95px;font-weight:720;gap:10px;color:var(--text);margin-right:auto}
+.quiz-link{color:var(--purple);font-weight:650;padding-block:8px;font-size:.94rem}
+.quiz-link:hover{text-decoration:underline}
+@media(max-width:430px){.navbar .brand{font-size:1.1rem;gap:5px}.navbar .brand img{width:26px}.navbar .primary{padding:0 10px}.navbar .primary svg{display:none}}
+@media(max-width:360px){.navbar .brand{font-size:0;gap:0}}
 nav,.tools{display:flex;align-items:center}
 nav{gap:30px;color:var(--muted);font-size:.932rem;font-weight:510}
 nav a:hover,nav summary:hover,footer a:hover,.icon:hover{color:var(--text)}

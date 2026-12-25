@@ -4,6 +4,20 @@ Bytepad runs C++, Python, JavaScript, Java and C in the browser. The editor, fon
 
 The homepage at `/` lets you search languages, examples and open files. **Start coding** opens `/editor.html` with the most recent workspace. Click the Bytepad logo in the editor to go home. A language link such as `/editor.html?lang=py` opens a matching draft or creates one. Example links such as `/editor.html?lang=cpp&example=sum` preserve your edited drafts. Older share links with `/#code=…` still open in the editor.
 
+## Timed coding quizzes
+
+Open [Quiz](https://bytepad-code.vercel.app/quiz.html), choose 1–5 questions and enter 1–12 participant names. The suggested time adds 10, 20 or 35 minutes per easy, medium or hard question. Override it with any whole number of minutes from 1 to 180. Create the lobby and copy one personal link per player. Include your name to play as the host. Keep the host link private. Anyone with a link can act as its owner, including reading and submitting that seat’s code. These are practice quizzes without identity checks or proctoring.
+
+Start quiz gives everyone a five-second countdown. The server enforces one deadline, including for late arrivals. Run sample executes locally. A final submission locks the entire attempt. At expiry, the last answers saved on the server are final even if a browser closed. Opening the host or player view processes pending grades. One point requires every case to pass. The judge compares whitespace-separated output tokens and accepts programs up to 20,000 characters per answer. Use class Main for Java. Each program runs in a WebAssembly runtime in a separate worker with a 3.5-second execution budget per input.
+
+The [question list](public/quiz-questions.json) follows [AlgoMaster AM-600](https://algomaster.io/practice/dsa-patterns?tab=am-600). Bytepad supplies independent short prompts, standard input and output conventions, deterministic adaptations and private tests. These are practice variants, not official judge tests.
+
+### Quiz server setup
+
+Run `npm ci` and `npm run build` before running `npm start`. Local rooms are in memory until restart. Live rooms and answers use private Vercel Blob storage via `BLOB_READ_WRITE_TOKEN`. Quiz access expires after 30 days. Storage objects expire 30 days after their last write. Never put either server variable in client scripts, static files or Git.
+
+Set `QUIZ_CASES_V1` on the server to the base64 encoding of gzipped UTF-8 JSON. Supply an array in question ID order, each entry an alternating list of private input and expected output strings. Keep the order stable across deployments. The production key is managed separately. The test suite uses synthetic fixtures without access to production data. A private key is required for real quiz creation and grading.
+
 ## Company practice
 
 Open [Examples → Companies](https://bytepad-code.vercel.app/#examples) or choose **Examples → Company questions** in the editor. Search with a company name, topic, section, or question number, such as `TCS Q001`. Choose **Code in** and select **Practice**. A link like `/editor.html?lang=py&problem=tcs-001` reopens the existing draft for that language and problem, or creates one with sample input.
@@ -20,7 +34,7 @@ Choose **LeetCode** to read the original prompt and examples or **Practice** to 
 
 ## Deploy to Vercel
 
-Import the GitHub repository with the repository root as the **Root Directory** and **Other** as the framework preset. The included [vercel.json](./vercel.json) runs `npm run build -- --deploy` and publishes `dist/`. Leave the install command on automatic. No API keys, environment variables or running Node server are required for the deployed app.
+Import the GitHub repository with the repository root as the **Root Directory** and **Other** as the framework preset. The included [vercel.json](./vercel.json) runs `npm run build -- --deploy` and publishes `dist/`. Leave the install command on automatic. The editor and company practice work on static hosting. Shared quizzes also need the Node function in `api/quiz.js`, a private Blob store and the grading key described above.
 
 The build copies the layout from `public/` and adds the bundled editor, workers, fonts and language runtimes to `dist/`. Publishing only `public/` leaves the page without its editor or compilers. On other static hosts, use the same build command and publish directory.
 

@@ -2,6 +2,8 @@ import http from 'node:http';
 import {createReadStream} from 'node:fs';
 import {stat} from 'node:fs/promises';
 import {extname,resolve,sep} from 'node:path';
+import {quizHandler,memoryStore} from './server/quiz.mjs';
+const quiz=quizHandler(memoryStore());
 const root = resolve('dist');
 const types = {'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.wasm':'application/wasm',
     '.svg':'image/svg+xml','.woff2':'font/woff2','.gz':'application/gzip','.json':'application/json','.txt':'text/plain'};
@@ -9,6 +11,7 @@ const port = Number(process.env.PORT || 4173);
 const server = http.createServer(async (req,res) => {
     try {
         const path = new URL(req.url,'http://localhost').pathname;
+        if(path==='/api/quiz')return quiz(req,res);
         const file = resolve(root, '.'+(path==='/' ? '/index.html' : path));
         if (!file.startsWith(root+sep) || !['GET','HEAD'].includes(req.method)) throw Error();
         const info = await stat(file);

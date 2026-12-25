@@ -32,7 +32,7 @@ const deploy=process.argv.includes('--deploy');
 const {assets,samples}=deploy ? await prepareDeployment() : {assets:{},samples:{}};
 const revision=createHash('sha256').update(JSON.stringify(assets.worker)||'')
     .update(await readFile('src/engine.js')).update(await readFile('package-lock.json')).digest('hex').slice(0,16);
-const entries=['home','app','bank','catalog','worker','javascript','python','java'];
+const entries=['home','app','bank','catalog','quiz','worker','javascript','python','java'];
 if(deploy) entries.push('sample');
 await Promise.all(entries.map(name=>build({
     ...(name==='java' ? {stdin: {contents:javaWorker,resolveDir:'src',sourcefile:'java.js'}} :
@@ -47,3 +47,19 @@ await Promise.all(entries.map(name=>build({
     // QuickJS and TeaVM conditionally import these only in their Node paths.
     external:['module','node:fs/promises'],bundle:true,minify:true,format:'esm',target:'es2022',
     outfile:'dist/'+name+'.js',logLevel:'info'})));
+
+// The judge runs the same WASM engines, reading local assets without a CDN.
+const runtime='server/runtime/';
+await mkdir(runtime,{recursive:true});
+for(const path of ['clang','teavm','python.wasm.gz','quiz-questions.json']) {
+    await cp('dist/'+path,runtime+path,{recursive:true});
+}
+for(const name of ['worker','javascript','python','java']){
+    await build({
+        ...(name==='java'?{stdin:{contents:javaWorker,resolveDir:'src',sourcefile:'java.js'}}:
+            {entryPoints:[name==='worker'?'server/clang.js':'src/'+name+'.js']}),
+        define:{BYTEPAD_ASSETS:'{}',BYTEPAD_REVISION:'""'},platform:'browser',
+        external:['module','node:fs/promises'],bundle:true,minify:true,format:'esm',target:'es2022',
+        outfile:runtime+name+'.js'
+    });
+}

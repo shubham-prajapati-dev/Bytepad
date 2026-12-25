@@ -332,6 +332,7 @@ $('#language').onclick=()=>{
 };
 function choices(){
     return [choice('Company questions',()=>{location.href='./#examples';},'BookOpen'),
+        choice('Timed quiz',()=>{location.href='./quiz.html';},'FileCode2'),
         element('div',versionName(file.lang,file.std)+' examples','caption'),
         ...examples[file.lang].map(([name],i)=>choice(name,()=>openNew(newExample(file.lang,file.std,i)),'FileCode2'))];
 }
