@@ -52,6 +52,18 @@ const last=await call('state',code);
 assert.equal(last.roster[1].solved,1);
 assert.equal(last.roster[1].submitted,end);
 assert.equal(last.roster[0].solved,0);
+const multi=await call('create',null,{...params,ids:[1,2,3,4,5]});
+const test=await call('start',multi.code);
+const participant=test.roster[0].code;
+time=test.start;
+const long=Object.fromEntries(test.ids.map(id=>[id,{lang:'js',source:'//'+('x'.repeat(4000))+'\nprint(42)'}]));
+await call('save',participant,{revision:0,answers:long});
+await call('submit',participant,{revision:1,answers:long});
+for(const id of test.ids){
+    await call('grade',participant);
+    assert.equal(Object.keys((await call('state',participant)).results).length,id);
+}
+assert.equal((await call('state',participant)).pending,false);
 const fixture={input:'4',expected:'8'};
 for(const [lang,source] of Object.entries({
     js:'print(Number(stdin)*2)',

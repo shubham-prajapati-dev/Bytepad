@@ -24,7 +24,9 @@ export function memoryStore(){
         async read(path){return structuredClone(data.get(path));},
         async write(path,value,etag){
             if(data.get(path)?.etag!==etag)throw new Conflict();
-            data.set(path,{value:structuredClone(value),etag:secret()});
+            const next=secret();
+            data.set(path,{value:structuredClone(value),etag:next});
+            return next;
         }
     };
 }
@@ -127,19 +129,17 @@ export async function quizAction(store,data,now=Date.now,judge=grade){
         const id=room.ids.find(id=>a.answers[id] && !a.results[id]);
         a.submitted=status.submitted;
         a.lease=now()+55000;
-        a.lock=secret();
-        await store.write(file,a,old.etag);
+        const leaseTag=await store.write(file,a,old.etag);
+        ensure(leaseTag,'Could not lock the submission. Please retry.',503);
         let result;
         try{
             result=await judge(bank[id-1],a.answers[id],cases[id-1]);
         }finally{
-            const current=await store.read(file);
-            if(current?.value.lock===a.lock){
-                if(result)a.results[id]=result;
-                delete a.lease;
-                delete a.lock;
-                await store.write(file,a,current.etag);
-            }
+            // Only the lease holder may commit a result. If another worker
+            // has since acquired the seat, this conditional write will fail.
+            if(result)a.results[id]=result;
+            delete a.lease;
+            await store.write(file,a,leaseTag);
         }
         return {busy:false};
     }
@@ -174,7 +174,11 @@ export function quizHandler(store){
         res.setHeader('Cache-Control','private, no-store');
         res.setHeader('Content-Type','application/json');
         try{
-            const result=await quizAction(store,await bodyOf(req));
+            const request=await bodyOf(req);
+            const result=await quizAction(store,request).catch(error=>{
+                if(request.action==='grade' && error instanceof Conflict)return {busy:true};
+                throw error;
+            });
             res.end(JSON.stringify({...result,serverNow:Date.now()}));
         }catch(err){
             const known=err instanceof Failure;
