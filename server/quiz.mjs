@@ -1,36 +1,12 @@
-import {randomBytes} from 'node:crypto';
+import {handle,secret,clean,ensure,Conflict} from './common.mjs';
+import {identify} from './identity.mjs';
+import {rememberQuiz,score} from './accounts.mjs';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {languages} from '../src/languages.js';
 import {grade} from './judge.mjs';
 
-const secret=()=>randomBytes(18).toString('hex');
-const clean=(s,max)=>typeof s==='string' && s.trim().length<=max && s.trim();
 const ttl=30*86400000;
-class Failure extends Error{
-    constructor(message,status=400){super(message);this.status=status;}
-}
-export class Conflict extends Failure{
-    constructor(){super('This quiz changed in another tab. Refresh to get its latest state.',409);}
-}
-function ensure(ok,msg,status){
-    if(!ok)throw new Failure(msg,status);
-}
-
-// Local development only. Production always uses conditional writes to private Blob storage.
-export function memoryStore(){
-    const data=new Map();
-    return {
-        async read(path){return structuredClone(data.get(path));},
-        async write(path,value,etag){
-            if(data.get(path)?.etag!==etag)throw new Conflict();
-            const next=secret();
-            data.set(path,{value:structuredClone(value),etag:next});
-            return next;
-        }
-    };
-}
-
 let bank,cases;
 function loadBank(){
     bank??=JSON.parse(readFileSync('server/runtime/quiz-questions.json','utf8'));
@@ -51,7 +27,8 @@ function answersFor(room,answers){
     return draft;
 }
 
-export async function quizAction(store,data,now=Date.now,judge=grade){
+export async function quizAction(store,data,user,now=Date.now,judge=grade){
+    ensure(user?.id,'Please sign in to continue.',401);
     loadBank();
     const {action,code,minutes,ids,names}=data;
     if(action==='create'){
@@ -64,9 +41,11 @@ export async function quizAction(store,data,now=Date.now,judge=grade){
         ensure(Array.isArray(ids) && ids.length && ids.length<=5 && new Set(ids).size===ids.length &&
             ids.every(id=>Number.isInteger(id) && bank[id-1]?.id===id),'Select 1–5 different questions.');
         const key=secret(),owner=secret();
-        await store.write('quiz/v1/'+key+'/room.json',{owner,title,ids,minutes,created:now(),
+        await store.write('quiz/v1/'+key+'/room.json',{owner,hostId:user.id,title,ids,minutes,created:now(),
             roster:names.map(name=>({name:name.trim(),token:secret()}))});
-        return {code:key+'.'+owner};
+        const hostCode=key+'.'+owner;
+        await rememberQuiz(store,user,{code:hostCode,host:true,count:ids.length,title,created:now()});
+        return {code:hostCode};
     }
 
     ensure(typeof code==='string' && /^[a-f0-9]{36}\.[a-f0-9]{36}$/.test(code),'Invalid quiz link.',404);
@@ -78,6 +57,24 @@ export async function quizAction(store,data,now=Date.now,judge=grade){
     const seat=host ? data.seat : room?.roster.findIndex(p=>p.token===token);
     ensure(room && (host || seat>=0),'Quiz link not found.',404);
     ensure(room.created+ttl>now(),'This quiz has expired.',410);
+    // Pre-account rooms keep their original link access until their 30-day expiry.
+    if(room.hostId){
+        if(host)ensure(user.id===room.hostId,'Only the quiz creator can use this host link.',403);
+        else {
+            const seatPath=prefix+'participant-'+seat+'.json';
+            const record=await store.read(seatPath);
+            if(!record){
+                if(action==='state')return {invite:true,name:room.roster[seat].name,title:room.title,minutes:room.minutes,count:room.ids.length};
+                ensure(action==='join','Accept the invitation first.',403);
+                ensure(!room.start || now()<room.start+room.minutes*60000,'This quiz is over.',410);
+                await store.write(seatPath,{id:user.id});
+            }else ensure(record.value.id===user.id,'This invitation belongs to another account.',403);
+            if(action==='join'){
+                await rememberQuiz(store,user,{code,seat,host:false,title:room.title,count:room.ids.length,created:room.created});
+                return {};
+            }
+        }
+    }
     if(action==='start'){
         ensure(host,'Only the host can start this quiz.',403);
         if(!room.start){
@@ -91,18 +88,12 @@ export async function quizAction(store,data,now=Date.now,judge=grade){
     const meta={title:room.title,minutes:room.minutes,host,start:room.start||null,end,
         count:room.ids.length,ids:host||started?room.ids:[]};
     const path=i=>prefix+'seat-'+i+'.json';
-    const summary=attempt=>{
-        const submitted=attempt?.submitted || (expired?end:null);
-        const answers=Object.keys(attempt?.answers||{});
-        const results=attempt?.results||{};
-        const pending=!!submitted && answers.some(id=>!results[id]);
-        const solved=Object.values(results).filter(r=>r.sample && r.passed===r.privateCount && !r.issue).length;
-        return {submitted,pending,answered:answers.length,solved};
-    };
+    const summary=attempt=>score(attempt,expired?end:null);
     if(host && (action==='state'||action==='start')){
         const roster=await Promise.all(room.roster.map(async(p,i)=>{
             const a=started?(await store.read(path(i)))?.value:null;
-            return {name:p.name,code:key+'.'+p.token,...summary(a)};
+            const claimed=room.hostId && (await store.read(prefix+'participant-'+i+'.json'))?.value.id;
+            return {name:p.name,code:key+'.'+p.token,claimed:!!claimed,mine:claimed===user.id,...summary(a)};
         }));
         return {...meta,roster};
     }
@@ -148,43 +139,11 @@ export async function quizAction(store,data,now=Date.now,judge=grade){
         answers:a.answers,results:a.results};
 }
 
-async function bodyOf(req){
-    ensure(req.method==='POST','POST required.',405);
-    ensure(req.headers['content-type']?.split(';')[0]==='application/json','Send JSON.',415);
-    let body=req.body;
-    if(body===undefined){
-        const chunks=[];
-        let size=0;
-        for await(const chunk of req){
-            size+=chunk.length;
-            ensure(size<=450000,'Request too large.',413);
-            chunks.push(chunk);
-        }
-        body=Buffer.concat(chunks).toString();
+export const quizHandler=store=>handle(async(request,req)=>{
+    const viewer=await identify(store,req);
+    try{return await quizAction(store,request,viewer);}
+    catch(error){
+        if(request.action==='grade' && error instanceof Conflict)return {busy:true};
+        throw error;
     }
-    if(typeof body==='string' || Buffer.isBuffer(body)){
-        try{body=JSON.parse(body);}catch{throw new Failure('Invalid JSON.');}
-    }
-    ensure(body && typeof body==='object','Invalid request.');
-    return body;
-}
-
-export function quizHandler(store){
-    return async (req,res)=>{
-        res.setHeader('Cache-Control','private, no-store');
-        res.setHeader('Content-Type','application/json');
-        try{
-            const request=await bodyOf(req);
-            const result=await quizAction(store,request).catch(error=>{
-                if(request.action==='grade' && error instanceof Conflict)return {busy:true};
-                throw error;
-            });
-            res.end(JSON.stringify({...result,serverNow:Date.now()}));
-        }catch(err){
-            const known=err instanceof Failure;
-            if(!known)console.error('Quiz API',err.name,err.code,err.cause?.name);
-            res.statusCode=known?err.status:503;
-            res.end(JSON.stringify({error:known?err.message:'Quiz service unavailable. Please retry.'}));
-        }
-    };
-}
+});

@@ -1,0 +1,58 @@
+#page{max-width:1050px}
+.access{display:grid;grid-template-columns:1fr minmax(370px,440px);align-items:center;gap:7%;min-height:calc(100svh - 190px)}
+.art{position:relative}
+.art p{font-size:18px;color:var(--muted);max-width:390px;margin-top:18px}
+.art img{margin-top:36px;object-fit:contain}
+.art:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(closest-side,#7443de27,transparent);z-index:-1}
+.sign{padding:30px;display:grid;gap:15px}
+.sign h2{font-size:26px}
+.sign .or{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:13px}
+.or:before,.or:after{content:"";height:1px;flex:1;background:var(--line)}
+.sign form,#profile{display:grid;gap:16px}
+.sign #error{color:#ffabb5;font-size:14px}
+.sign #error:empty,.sign #hint:empty{display:none}
+.sign input{min-height:45px}
+.sign button.wide{height:45px}
+.person{margin-bottom:28px}
+.person .avatar{border-radius:24px;padding:14px;background:#28213a;border:1px solid #544671}
+.person img,.avatars img{display:block;object-fit:contain}
+.person h1{font-size:32px;margin:4px 0}
+.person p{overflow-wrap:anywhere}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:28px}
+.stats .card{padding:20px}
+.stats strong{display:block;margin-top:12px;font-size:26px;line-height:1.2}
+.stats svg,.account-tabs button[aria-pressed=true]{color:var(--accent)}
+.account-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:15px}
+.account-tabs button{background:transparent;border-color:transparent;color:var(--muted)}
+.account-tabs button[aria-pressed=true]{background:#302447;border-color:#483665}
+#content article:first-child{border-top:none;padding-top:0}
+#content article small{overflow-wrap:anywhere}
+#profile{max-width:500px}
+.avatars{display:flex;flex-wrap:wrap;gap:10px}
+.avatars label{position:relative;cursor:pointer}
+.avatars input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.avatars img{box-sizing:content-box;object-fit:contain;border-radius:14px;border:2px solid var(--line);padding:10px}
+.avatars input:is(:checked,:focus-visible)+img{border-color:var(--accent)}
+.empty-pane{text-align:center;padding:24px 0}
+.empty-pane h2{justify-content:center}
+.empty-pane p{color:var(--muted);margin:10px 0 20px}
+@media(max-width:820px){
+ .access{grid-template-columns:minmax(0,460px);justify-content:center;gap:20px;min-height:auto}
+ .art{display:none}
+ .stats{grid-template-columns:1fr 1fr;gap:10px}
+ .stats .card{padding:16px}
+ .stats strong{margin-top:5px}
+ .account-tabs button{padding:6px 8px;font-size:13px}
+ .account-tabs button svg{display:none}
+}
+@media(max-width:480px){
+ .bar{font-size:14px}
+ .bar:has(#logout:not([hidden])) .brand{font-size:0;gap:0}
+ #content article{flex-wrap:wrap}
+ #content article .spacer{min-width:112px}
+ .account-tabs{gap:3px}
+ .account-tabs button{padding:6px}
+ .person .avatar{padding:9px}
+ .person h1{font-size:24px}
+ .person p{font-size:13px}
+}

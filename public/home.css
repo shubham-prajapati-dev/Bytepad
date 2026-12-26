@@ -31,6 +31,12 @@ header{background:var(--page);border-bottom:1px solid color-mix(in srgb,var(--li
 .brand{font-size:1.5rem;letter-spacing:-.95px;font-weight:720;gap:10px;color:var(--text);margin-right:auto}
 .quiz-link{color:var(--purple);font-weight:650;padding-block:8px;font-size:.94rem}
 .quiz-link:hover{text-decoration:underline}
+.account-link{font-size:.92rem;font-weight:600;white-space:nowrap}
+.account-link:hover{color:var(--purple)}
+@media(max-width:1110px){.navbar .github{display:none}.navbar nav{gap:14px}}
+@media(max-width:980px){.navbar nav{display:none}}
+@media(max-width:525px){.navbar .brand{font-size:0;gap:0}.navbar .primary svg{display:none}.navbar .primary{padding-inline:10px;white-space:nowrap}}
+@media(max-width:365px){header .navbar{padding-inline:2%;gap:7px}.navbar .tools{display:none}}
 @media(max-width:430px){.navbar .brand{font-size:1.1rem;gap:5px}.navbar .brand img{width:26px}.navbar .primary{padding:0 10px}.navbar .primary svg{display:none}}
 @media(max-width:360px){.navbar .brand{font-size:0;gap:0}}
 nav,.tools{display:flex;align-items:center}

@@ -1,4 +1,5 @@
 import {createEditor} from './editor.js';
+import {post,signIn,currentUser} from './session.js';
 import {practiceDraft} from './practice-draft.js';
 import {languages} from './languages.js';
 import {createElement,Timer,Users,BookOpen,ArrowRight,Play,Copy,Check,Search,Plus,Shuffle,LogIn,Trophy,CheckCircle2,Clock3} from 'lucide';
@@ -23,18 +24,9 @@ function notify(message){
 }
 async function api(action,options={}){
     const start=performance.now();
-    const response=await fetch('/api/quiz',{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({action,code,...options}),signal:AbortSignal.timeout(action==='grade'?65000:16000)});
-    const result=await response.json().catch(()=>({error:'Could not reach the quiz server.'}));
-    if(!response.ok || result.error)throw Object.assign(Error(result.error||'Please try again.'),{status:response.status});
+    const result=await post(action,{code,...options},'/api/quiz');
     if(action!=='grade')offset=result.serverNow-performance.now()+Math.min((performance.now()-start)/2,500);
     return result;
-}
-function recent(){
-    try{return JSON.parse(localStorage.getItem('bytepad.quizzes'))||[];}catch{return [];}
-}
-function remember(key,title){
-    try{localStorage.setItem('bytepad.quizzes',JSON.stringify([{key,title},...recent().filter(r=>r.key!==key)].slice(0,5)));}catch{}
 }
 function dialog(title,body){
     modal.innerHTML='<h2 id="dialog-title">'+escape(title)+'</h2>'+body;
@@ -60,14 +52,14 @@ function problem(q){
         'Unless specified, index from 0, print 1 for yes or 0 for no, separate results with spaces and print - for an empty result.'+
         (q.tree?' Trees use level order with # for missing nodes. Skip their children and omit trailing #.':'')+'</p>';
 }
-function builder(){
-    const cached=recent().filter(r=>valid(r.key));
-    tools.innerHTML='<button id="join">'+icon('LogIn')+' Join quiz</button>';
+function builder(recent){
+    const cached=recent.filter(r=>r.host && valid(r.code)).slice(0,5);
+    tools.innerHTML='<a class="small" href="./account.html">Account</a><button id="join">'+icon('LogIn')+' Join quiz</button>';
     $('#join').onclick=join;
     page.innerHTML='<section class="intro"><div class="eyebrow">'+icon('Timer')+' TIMED PRACTICE</div>'+
         '<h1>Create a <span>coding quiz.</span></h1><p>Pick your questions, invite your group and start one shared timer.</p></section>'+
         (cached.length?'<details class="recent"><summary>My hosted quizzes · '+cached.length+'</summary>'+
-        cached.map(r=>'<a href="#'+r.key+'">'+escape(r.title)+' ↗</a>').join('')+'</details>':'')+
+        cached.map(r=>'<a href="#'+r.code+'">'+escape(r.title)+' ↗</a>').join('')+'</details>':'')+
         '<div class="grid"><section class="card library"><div class="row"><h2>'+icon('BookOpen')+' Question bank</h2>'+
         '<span class="spacer"></span><button id="random">'+icon('Shuffle')+' Random</button></div>'+
         '<div class="search">'+icon('Search')+'<input type="search" id="find" placeholder="Search questions or patterns…" aria-label="Search questions"></div>'+
@@ -146,7 +138,6 @@ function builder(){
         button.disabled=true;
         try{
             const r=await api('create',{names,title,ids:[...selected],minutes:Number($('#minutes').value)});
-            remember(r.code,title);
             location.hash=r.code;
         }catch(error){notify(error.message);button.disabled=false;}
     };
@@ -184,17 +175,19 @@ function host(s){
     if(version===key)return;
     version=key;
     view='host';
-    remember(code,s.title);
     tools.innerHTML=ended?'<strong>Time’s up</strong>':s.start?clockHTML:'<button class="primary" id="start">'+icon('Play')+' Start quiz</button>';
-    const rows=s.roster.map((p,i)=>{
+    const ranked=s.roster.map((p,i)=>({...p,i})).sort((a,b)=>b.solved-a.solved);
+    const rows=ranked.map(({i,...p})=>{
         const status=!s.start?'Invited':p.submitted?p.pending?'Grading…':p.solved+' / '+s.count+' solved':
             p.answered+' / '+s.count+' saved';
-        return '<article class="row seat"><div class="spacer"><strong>'+escape(p.name)+'</strong><small>'+status+'</small></div>'+
+        const position=p.submitted&&!p.pending?'#'+(1+ranked.filter(t=>t.solved>p.solved).length)+' · ':'';
+        const actions=p.claimed && !p.mine?'<span class="small muted">Joined</span>':
             '<button data-copy="'+i+'">'+icon('Copy')+' Copy link</button><a class="btn" target="_blank" rel="noopener" href="#'+p.code+'">'+
-            (p.submitted?'Results':'Open test')+'</a></article>';
+            (p.submitted?'Results':'Open test')+'</a>';
+        return '<article class="row seat"><div class="spacer"><strong>'+position+escape(p.name)+'</strong><small>'+status+'</small></div>'+actions+'</article>';
     });
     page.innerHTML='<section class="narrow">'+heading(s)+'<div class="card"><h2>'+icon('Users')+
-        (s.start?' Live results':' Host lobby')+'</h2><p class="muted">'+(s.start?
+        (s.start?' Live leaderboard':' Host lobby')+'</h2><p class="muted">'+(s.start?
         'One point per problem. Every public and private check must pass.':
         'Share one personal link per player. To take part, open your own test in a new tab. Start quiz begins a five-second countdown for everyone.')+
         '</p>'+rows.join('')+'</div><div class="card"><h2>'+icon('BookOpen')+' Questions</h2>'+
@@ -250,6 +243,18 @@ async function refresh(){
         state=await api('state');
         const s=state;
         document.title=s.title+' · Bytepad Quiz';
+        if(s.invite){
+            view='invite';
+            page.innerHTML='<section class="narrow">'+heading(s)+'<div class="card"><h2>Invitation for '+escape(s.name)+'</h2>'+
+                '<p>Accept only if this invitation is yours. This seat will be linked to your account.</p>'+
+                '<button class="primary" id="accept">Accept invitation</button></div></section>';
+            $('#accept').onclick=async e=>{
+                const b=e.currentTarget;b.disabled=true;
+                try{await api('join');await refresh();}
+                catch(error){notify(error.message);b.disabled=false;}
+            };
+            return;
+        }
         if(s.host)host(s);
         else if(s.submitted)results(s);
         else if(!s.ids.length)waiting(s);
@@ -436,10 +441,17 @@ try{
     const response=await fetch('./quiz-questions.json');
     if(!response.ok)throw Error();
     bank=await response.json();
-    if(code){
+    const viewer=await currentUser();
+    if(!viewer){
+        page.innerHTML='<section class="narrow"><div class="eyebrow">'+icon('Timer')+' TIMED QUIZZES</div>'+
+            '<h1>Sign in to '+(code?'join this quiz':'take a quiz')+'.</h1><p class="muted">Your account keeps your answers and results together across devices.</p>'+
+            '<div class="row" style="margin-top:22px"><button id="login" class="primary">Sign in or create account '+icon('ArrowRight')+'</button>'+
+            '<a href="./editor.html">Open editor</a></div></section>';
+        $('#login').onclick=()=>signIn('quiz.html'+(valid(code)?'#'+code:''));
+    }else if(code){
         clock=setInterval(tick,250);
         await refresh();
-    }else builder();
+    }else builder((await post('recent')).items);
 }catch{
     page.innerHTML='<section class="narrow">Unable to load the quiz. <button onclick="location.reload()">Reload</button></section>';
 }

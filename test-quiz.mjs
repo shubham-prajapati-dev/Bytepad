@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {gzipSync} from 'node:zlib';
-import {quizAction,memoryStore} from './server/quiz.mjs';
+import {quizAction} from './server/quiz.mjs';
+import {memoryStore} from './server/common.mjs';
 import {grade} from './server/judge.mjs';
 import {readFileSync} from 'node:fs';
 
@@ -16,7 +17,7 @@ questions.forEach((q,i)=>{
 process.env.QUIZ_CASES_V1=gzipSync(JSON.stringify(questions.map(()=>['example','42']))).toString('base64');
 const store=memoryStore();
 let time=1000;
-const call=(action,code,options={})=>quizAction(store,{action,code,...options},()=>time);
+const call=(action,code,options={},id='tester')=>quizAction(store,{action,code,...options},{id},()=>time);
 const params={ids:[1],names:['Ria','Jay'],minutes:1,title:'Practice'};
 await assert.rejects(call('create',null,{...params,minutes:0}));
 await assert.rejects(call('create',null,{...params,names:['a','A']}));
@@ -24,6 +25,11 @@ const {code}=await call('create',null,params);
 const {roster}=await call('state',code);
 const [a,b]=roster.map(p=>p.code);
 assert.notEqual(a,b);
+assert((await call('state',a)).invite);
+await assert.rejects(call('state',code,{},'another'));
+await call('join',a);
+await call('join',b);
+await assert.rejects(call('state',a,{},'another'));
 assert.deepEqual((await call('state',a)).ids,[]);
 await assert.rejects(call('state',a.slice(0,-4)+'zzzz'));
 await assert.rejects(call('start',a));
@@ -55,6 +61,7 @@ assert.equal(last.roster[0].solved,0);
 const multi=await call('create',null,{...params,ids:[1,2,3,4,5]});
 const test=await call('start',multi.code);
 const participant=test.roster[0].code;
+await call('join',participant);
 time=test.start;
 const long=Object.fromEntries(test.ids.map(id=>[id,{lang:'js',source:'//'+('x'.repeat(4000))+'\nprint(42)'}]));
 await call('save',participant,{revision:0,answers:long});

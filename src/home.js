@@ -1,4 +1,5 @@
 import {languages,validProgram} from './languages.js';
+import {cachedUser,workspaceKey} from './session.js';
 import {examples} from './examples.js';
 import {showCompanies} from './companies.js';
 import {logo} from './icons.js';
@@ -6,6 +7,8 @@ import {createElement,Search,Sun,Moon,ChevronDown,ArrowRight,ArrowUpRight,
     CodeXml,BookOpen,Folder,FolderOpen,Github,X,SearchX} from 'lucide';
 
 const $=selector=>document.querySelector(selector);
+const workspace=workspaceKey();
+if(cachedUser())$('.account-link').textContent='Dashboard';
 const glyphs={search:Search,down:ChevronDown,arrow:ArrowRight,external:ArrowUpRight,code:CodeXml,
     book:BookOpen,folder:Folder,github:Github,close:X};
 const icon=shape=>createElement(shape,{'aria-hidden':'true',width:20,height:20,'stroke-width':1.8});
@@ -32,7 +35,7 @@ function link(params,cls){
     return a;
 }
 function saved(){
-    try {return JSON.parse(localStorage.getItem('bytepad.v1'))||{};} catch {return {};}
+    try {return JSON.parse(localStorage.getItem(workspace))||{};} catch {return {};}
 }
 function theme(light){
     document.documentElement.classList.toggle('light',light);
@@ -46,7 +49,7 @@ $('#theme').onclick=()=>{
     theme(light);
     const data=saved();
     data.prefs={...data.prefs,light};
-    try {localStorage.setItem('bytepad.v1',JSON.stringify(data));} catch {}
+    try {localStorage.setItem(workspace,JSON.stringify(data));} catch {}
 };
 
 const order=['cpp','py','js','java','c'];
@@ -201,7 +204,7 @@ window.addEventListener('pageshow',event=>{
     if(event.persisted && (view==='examples'||query.value))theme(!!saved().prefs?.light);
     else refresh();
 });
-window.addEventListener('storage',e=>{if(e.key==='bytepad.v1')refresh();});
+window.addEventListener('storage',e=>{if(e.key===workspace)refresh();});
 hint();
 if(location.hash.startsWith('#examples'))openExamples();
 else refresh();

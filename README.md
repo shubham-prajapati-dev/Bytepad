@@ -4,9 +4,25 @@ Bytepad runs C++, Python, JavaScript, Java and C in the browser. The editor, fon
 
 The homepage at `/` lets you search languages, examples and open files. **Start coding** opens `/editor.html` with the most recent workspace. Click the Bytepad logo in the editor to go home. A language link such as `/editor.html?lang=py` opens a matching draft or creates one. Example links such as `/editor.html?lang=cpp&example=sum` preserve your edited drafts. Older share links with `/#code=…` still open in the editor.
 
+## Accounts
+
+The [account page](https://bytepad-code.vercel.app/account.html) supports passkey registration and sign-in. The editor and company practice remain available to guests. Sign in to create or join a quiz. Open **More → Save online** in the editor for an explicit cloud save, including standard input. Reopen the saved copy from **Programs** to update it. Guest drafts stay on that browser. Logging out clears the local signed-in workspace. Save important edits online first.
+
+Passkeys use SimpleWebAuthn and a seven-day server session. Use a passkey synced by your password manager or available from your phone. Losing your only passkey prevents account recovery. Passkey accounts and Supabase accounts are separate. The server stores credential public keys, profile details, practice status and saved programs in private Vercel Blob. Programs persist until deleted. Quizzes are retained for 30 days. Practice progress is self-tracked and includes sample matches. Quiz accuracy is the fraction of questions solved on completed, graded attempts in your recent quizzes.
+
+### Deployment and optional Supabase providers
+
+Use Node 24, a private Vercel Blob store and the existing quiz configuration. The default origin is `https://bytepad-code.vercel.app`. Set `BYTEPAD_ORIGIN` without a trailing slash before deploying on another domain. Passkeys are bound to the original domain. For development use `http://localhost:4173` after building. Local account data is in memory and resets on server restart.
+
+For Supabase, set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in Vercel. Only use a publishable key. The server verifies each Supabase login token with `auth.getUser` and requires a confirmed email. Never use a service role key for this configuration.
+
+1. In [URL Configuration](https://supabase.com/dashboard/project/_/auth/url-configuration) set the site URL to `https://bytepad-code.vercel.app`. Allow both `https://bytepad-code.vercel.app/account.html` and `https://bytepad-code.vercel.app/account.html?reset=1`. Open verification and reset links in the same browser that requested them.
+2. For [Google sign-in](https://supabase.com/docs/guides/auth/social-sign-in/auth-google), configure a Google web OAuth client with Bytepad's origin and the callback shown in the Supabase Google provider panel, normally `https://<project-ref>.supabase.co/auth/v1/callback`. Put the Google client ID and secret in that panel and enable the provider. The login page checks for Google availability.
+3. For public email accounts, configure [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp), keep email confirmation enabled, and include `{{ .Token }}` in the Magic Link and Confirm Signup [email templates](https://supabase.com/docs/guides/auth/auth-email-templates). Keep the recovery link in the reset template. Set `BYTEPAD_EMAIL_ENABLED=true` on Vercel and redeploy. Until enabled, registration, password login, codes and reset controls stay hidden.
+
 ## Timed coding quizzes
 
-Open [Quiz](https://bytepad-code.vercel.app/quiz.html), choose 1–5 questions and enter 1–12 participant names. The suggested time adds 10, 20 or 35 minutes per easy, medium or hard question. Override it with any whole number of minutes from 1 to 180. Create the lobby and copy one personal link per player. Include your name to play as the host. Keep the host link private. Anyone with a link can act as its owner, including reading and submitting that seat’s code. These are practice quizzes without identity checks or proctoring.
+Open [Quiz](https://bytepad-code.vercel.app/quiz.html), choose 1–5 questions and enter 1–12 participant names. The suggested time adds 10, 20 or 35 minutes per easy, medium or hard question. Override it with any whole number of minutes from 1 to 180. Create the lobby and copy one personal link per player. Include your name to play as the host. Only the creator can open a new host link. Send each invitation privately because the first signed-in account to accept it owns that seat. For rooms created before login was introduced, the original links work for signed-in users until expiry. These are practice quizzes without proctoring.
 
 Start quiz gives everyone a five-second countdown. The server enforces one deadline, including for late arrivals. Run sample executes locally. A final submission locks the entire attempt. At expiry, the last answers saved on the server are final even if a browser closed. Opening the host or player view processes pending grades. One point requires every case to pass. The judge compares whitespace-separated output tokens and accepts programs up to 20,000 characters per answer. Use class Main for Java. Each program runs in a WebAssembly runtime in a separate worker with a 3.5-second execution budget per input.
 
@@ -52,7 +68,7 @@ The deployment build compiles the bundled C and C++ examples ahead of time. The 
 ## Run the included build
 
 1. Extract the ZIP and open a terminal in the folder that contains this file.
-2. Use Node.js 22 or newer to run `node serve.mjs`.
+2. Use Node.js 24 to run `node serve.mjs`.
 3. Open [Bytepad](http://127.0.0.1:4173/) in a modern browser, choose **Start coding**, then select **Run** or press **Ctrl + Enter**. On macOS use **Command + Enter**.
 4. Type a name into Input and run again. Select the language button near the Bytepad logo to switch languages. Each language opens a separate draft.
 5. To test numbers in any language, open **Examples** and select **Sum of two numbers**. With input `12 30`, expect `42`.

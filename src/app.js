@@ -1,4 +1,5 @@
 import {createEditor,javaEntry} from './editor.js';
+import {post,signIn,cachedUser,workspaceKey} from './session.js';
 import {languages,versionName,validProgram as valid} from './languages.js';
 import {examples} from './examples.js';
 import * as bank from './bank.js';
@@ -114,7 +115,8 @@ function dataOf({lang,std,name,source,input,problem}){return {lang,std,name,sour
 function read(key,fallback) {
     try{return JSON.parse(localStorage.getItem('bytepad.'+key)) ?? fallback;}catch{return fallback;}
 }
-const data=read('v1',{});
+const workspace=workspaceKey();
+const data=read(workspace.slice(8),{});
 const prefs={size:16,spaces:4,wrap:innerWidth<=760,numbers:true,light:false,...data.prefs};
 const launch=new URLSearchParams(location.search);
 const requested=launch.get('lang');
@@ -141,9 +143,10 @@ let timer;
 let storedWorkspace;
 function save() {
     clearTimeout(timer);
+    if(workspaceKey()!==workspace)return;
     try{
         const snapshot=JSON.stringify({files,prefs,index:files.indexOf(file),runs});
-        localStorage.setItem('bytepad.v1',snapshot);
+        localStorage.setItem(workspace,snapshot);
         storedWorkspace=snapshot;
         state.classList.remove('failed');
         state.replaceChildren(icon('CloudCheck'),'Saved locally');
@@ -166,7 +169,7 @@ document.addEventListener('visibilitychange',saveOnHide);
 window.addEventListener('pageshow',event=>{
     if(!event.persisted || !storedWorkspace)return;
     try{
-        if(localStorage.getItem('bytepad.v1')===storedWorkspace)return;
+        if(workspace===workspaceKey() && localStorage.getItem(workspace)===storedWorkspace)return;
     }catch{return;}
     window.removeEventListener('pagehide',save);
     document.removeEventListener('visibilitychange',saveOnHide);
@@ -432,6 +435,8 @@ async function loadLink(){
 }
 window.addEventListener('hashchange',loadLink);
 $('#more').onclick=()=>popover($('#more'),[
+    choice('Save online',cloudSave,'CloudCheck'),
+    choice(cachedUser()?'My dashboard':'Sign in',()=>signIn(),'CodeXml'),
     choice('Share code',share,'Share2'),choice('Run history',historyMenu,'History'),
     choice('Editor settings',settings,'Settings'),choice(prefs.light?'Dark theme':'Light theme',theme,prefs.light?'Moon':'Sun'),
     ...(innerWidth<=390?[choice('Reset program',()=>$('#reset').click(),'RotateCcw')]:[]),
@@ -603,6 +608,9 @@ function finish(data,reset=false){
         data.title=matched?'Sample matched':'Sample differs';
         if(!matched)data.kind='info';
     }
+    if(q && cachedUser() && !reset){
+        post('progress',{id:q.id,solved:data.title==='Sample matched'}).catch(()=>toast('Practice progress could not sync.'));
+    }
     results.set(f,data);
     job=null;
     showResult();
@@ -729,4 +737,56 @@ function openWorkspace(){
 syncPrefs();
 openWorkspace();
 loadLink();
+
+const online=new WeakMap();
+function cloudSave(){
+    const target=file;
+    const draft=dataOf(target);
+    if(!cachedUser()){
+        sessionStorage.setItem('bytepad.pending',JSON.stringify(draft));
+        return signIn('editor.html?pending=1');
+    }
+    const prior=online.get(target);
+    const name=element('input');
+    name.value=prior?.title||draft.name;
+    name.maxLength=70;
+    name.setAttribute('aria-label','Program title');
+    const submit=button(prior?'Update program':'Save online',async()=>{
+        submit.disabled=true;
+        try{
+            const result=await post('save',{id:prior?.id,version:prior?.version,title:name.value,file:draft});
+            online.set(target,result.program);
+            modal.close();
+            toast('Saved to My programs');
+        }catch(error){
+            if(error.status===401){
+                sessionStorage.setItem('bytepad.pending',JSON.stringify(draft));
+                return signIn('editor.html?pending=1');
+            }
+            note.textContent=error.message;
+            submit.disabled=false;
+        }
+    },'primary','CloudCheck');
+    const note=element('p','This saves the source code and input to your account. Keep passwords and secret keys out of your program.','note');
+    dialog('Save online',[name,note,actions(button('Cancel',()=>modal.close(),'bordered'),submit)]);
+    name.focus();name.select();
+}
+$('#cloud').onclick=cloudSave;
+async function cloudOpen(){
+    const id=launch.get('cloud');
+    if(!id && !launch.has('pending'))return;
+    history.replaceState(null,'',location.pathname);
+    try{
+        const entry=id?(await post('open',{id})).program:{file:JSON.parse(sessionStorage.getItem('bytepad.pending'))};
+        if(!valid(entry.file))throw Error('Could not open this program.');
+        if(isLeetCode(entry.file))await loadCatalog();
+        openNew(entry.file);
+        if(id)online.set(file,entry);
+        else{
+            sessionStorage.removeItem('bytepad.pending');
+            cloudSave();
+        }
+    }catch(error){toast(error.message);}
+}
+cloudOpen();
 
